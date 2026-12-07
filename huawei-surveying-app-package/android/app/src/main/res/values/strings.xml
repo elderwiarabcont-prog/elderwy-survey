@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Elderwy Survey</string>
-    <string name="title_activity_main">Elderwy Survey</string>
-    <string name="package_name">com.eldarwi.surveying</string>
-    <string name="custom_url_scheme">com.eldarwi.surveying</string>
-</resources>

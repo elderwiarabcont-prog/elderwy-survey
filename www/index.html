@@ -2681,8 +2681,7 @@ $("pdfHtml").addEventListener("click",function(){
     +'.sheet .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.sheet .kv>div{background:#f4f6f2;border:1px solid #dde3da;border-radius:8px;padding:8px 12px}.sheet .kv .k{font-size:.8rem;color:#5d6a63;font-weight:700}.sheet .kv .v{font-size:1.08rem;font-weight:900}'
     +'.sheet .note{font-size:.86rem;color:#44524a;margin-top:10px;line-height:1.7}.sheet img.sh-img{width:100%;height:auto;border:1px solid #cfd4cc;border-radius:8px;margin-top:8px}'
     +'.sheet .sh-foot{border-top:1.5px solid #d9d4c4;margin-top:20px;padding-top:8px;font-size:.8rem;color:#5d6a63;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.sheet .hl-row td{background:#fdf3e0;font-weight:800}'
-    +'@media print{.sheet{padding:6px}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div><script src="capacitor-bridge.js"></script>
-</body></html>';
+    +'@media print{.sheet{padding:6px}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div><script src="capacitor-bridge.js"><\/script>\n</body></html>';
   var st=$("pdfStatus");
   st.textContent="جارٍ تجهيز نسخة الطباعة لحفظها في هاتفك…";
   saveToPhone(new Blob([html],{type:"text/html;charset=utf-8"}), pdfFileBase+".html").then(function(how){

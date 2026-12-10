@@ -3375,14 +3375,18 @@ function makeKmzBlob(kmlStr){
   end.setUint32(12,cdSize,true);end.setUint32(16,cdOffset,true);
   return new Blob([new Uint8Array(lh.buffer),nameBytes,data,new Uint8Array(ch.buffer),nameBytes,new Uint8Array(end.buffer)],{type:"application/vnd.google-earth.kmz"});
 }
-function downloadBlob(name,blob){return saveFileEverywhere(blob,name)}
+/* الحفظ بيتم باستدعاء saveFileEverywhere(المحتوى، اسم الملف) مباشرة — كان فيه هنا
+   دالة وسيطة اسمها downloadBlob، واتلغت لأن تعريف تاني بنفس الاسم ظهر تحت في قسم
+   الـ PDF بترتيب وسائط معكوس، وفي جافاسكريبت التعريف الأخير بيطغى على أي تعريف قبله
+   في نفس الملف، فكان استدعاء الـ KMZ بيوصل لدالة الحفظ بالاسم مكان المحتوى والمحتوى
+   مكان الاسم، والحفظ يفشل دايماً رغم إن توليد الملف نفسه سليم. */
 $("exportKmz").addEventListener("click",function(){
   if(!exportHasData()){
     $("pinStatus").textContent="مفيش حاجة تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";
     return;
   }
   var c=exportCounts();
-  reportSave($("pinStatus"),downloadBlob("lawhat-masaha.kmz",makeKmzBlob(buildKml())),"lawhat-masaha.kmz","فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة");
+  reportSave($("pinStatus"),saveFileEverywhere(makeKmzBlob(buildKml()),"lawhat-masaha.kmz"),"lawhat-masaha.kmz","فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة");
 });
 /* ---------- KMZ / KML import: add an existing project, then edit it in the field ---------- */
 function setImportStatus(msg,on){
@@ -5350,9 +5354,10 @@ function closeSheet(){ $("pdfOverlay").classList.remove("open"); }
 $("pdfClose").addEventListener("click",closeSheet);
 $("pdfOverlay").addEventListener("click",function(ev){ if(ev.target===$("pdfOverlay")) closeSheet(); });
 
-function downloadBlob(blob, name){
-  return saveFileEverywhere(blob,name);
-}
+/* مفيش downloadBlob هنا قصداً: كان فيه تعريف بنفس الاسم عند تصدير الخريطة فوق
+   بترتيب وسائط مختلف، والتعريف الأخير في الملف بيكسب في جافاسكريبت، فكان بيبدّل
+   الاسم والمحتوى في تصدير الـ KMZ ويبوّظه. الحفظ كله بيعدي على saveFileEverywhere
+   أو saveToPhone تحت بترتيب (المحتوى، الاسم) على طول. */
 /* Save a file onto the phone itself, through the same pipeline as every other
    export: native app storage (Capacitor Filesystem) first, then the system
    share/save sheet with the actual file, then a plain browser download.

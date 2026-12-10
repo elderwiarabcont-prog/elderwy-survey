@@ -157,7 +157,7 @@
      target mark, floating over the map itself in its top corner */
   .map-wrap{position:relative}
   .locate-fab{position:absolute;top:12px;right:12px;z-index:1200;width:46px;height:46px;min-height:46px;border-radius:50%;border:none;background:#fff;color:#3c4043;font-family:inherit;font-size:1.5rem;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.4);cursor:pointer;padding:0}
-  .draw-bar{position:absolute;top:12px;left:12px;right:70px;z-index:1200;display:flex;gap:6px;align-items:center;background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .draw-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:10px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .draw-bar[hidden]{display:none}
   .draw-info{flex:1;font-weight:800;font-size:.85rem;line-height:1.45}
   .draw-btn{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:9px;padding:7px 10px;font-family:inherit;font-weight:800;font-size:.82rem;cursor:pointer;min-height:38px;white-space:nowrap}
@@ -348,6 +348,10 @@
   <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">📍 الخريطة والقياس بـ GPS</span></div>
   <div class="card">
     <h2>🛰️ الخريطة</h2>
+    <div class="gps-status" style="margin:0 0 8px"><span class="dot" id="gpsDot"></span><span id="gpsStatus">GPS غير مفعّل — اضغط «تشغيل GPS»</span></div>
+    <div class="actions" style="margin:0 0 12px">
+      <button class="btn btn-primary" id="gpsStart" type="button" style="flex:1">تشغيل GPS</button>
+    </div>
     <div id="gpsMapSlot"></div>
   </div>
 
@@ -361,7 +365,6 @@
 
   <div class="card gpanel open" id="gpanel-measure">
     <h2>قياس مساحة الأرض بالمشي حولها</h2>
-    <div class="gps-status"><span class="dot" id="gpsDot"></span><span id="gpsStatus">GPS غير مفعّل — اضغط «تشغيل GPS»</span></div>
     <div class="results" style="margin-top:12px">
       <div class="stat"><div class="k">خط العرض</div><div class="v num" id="gpsLat">—</div></div>
       <div class="stat"><div class="k">خط الطول</div><div class="v num" id="gpsLon">—</div></div>
@@ -370,7 +373,6 @@
       <div class="stat"><div class="k">سرعة الحركة (كم/س)</div><div class="v num" id="gpsSpeed">—</div></div>
     </div>
     <div class="actions">
-      <button class="btn btn-primary" id="gpsStart">تشغيل GPS</button>
       <button class="btn btn-amber" id="gpsAdd" disabled>أضف نقطة عند موقعي</button>
       <button class="btn btn-ghost" id="gpsUndo" disabled>تراجع</button>
       <button class="btn btn-danger" id="gpsClear" disabled>مسح الكل</button>
@@ -457,12 +459,12 @@
     <div class="map-wrap">
     <div id="satMap" aria-label="خريطة القمر الصناعي"></div>
     <button class="locate-fab" id="mapLocate" type="button" aria-label="توسيط على موقعي" title="توسيط على موقعي">◎</button>
+    </div>
     <div class="draw-bar" id="drawBar" hidden>
       <span class="draw-info" id="drawInfo">جارٍ الرسم على الخريطة</span>
       <button class="draw-btn" id="drawUndo" type="button">↩ تراجع</button>
       <button class="draw-btn draw-save" id="drawSave" type="button">✔ إنهاء وحفظ</button>
       <button class="draw-btn draw-cancel" id="drawCancel" type="button">✖ إلغاء</button>
-    </div>
     </div>
     <div class="mode-row" role="group" aria-label="أدوات الخريطة">
       <button class="mode-btn" id="pathStart" type="button">🛣️ رسم مسار</button>
@@ -541,6 +543,7 @@
 
   <div class="card gpanel" id="gpanel-export">
     <h2>⬇ تصدير البيانات</h2>
+    <div class="gps-status" style="margin:4px 0 12px"><span class="dot" id="exportDot"></span><span id="exportStatus">نتيجة أي تصدير هتظهر هنا — دوس أي زر تصدير تحت وهتلاقي النتيجة مكتوبة هنا على طول</span></div>
     <div class="actions">
       <button class="btn btn-primary btn-sm" id="exportKmz" type="button">⬇ تصدير لوحة KMZ (شوارع + نقاط + أرض)</button>
       <button class="btn btn-amber btn-sm" id="exportDxf" type="button">⬇ تصدير DXF (لأوتوكاد — بإحداثيات UTM)</button>
@@ -2859,19 +2862,46 @@ function saveViaShareOrDownload(blob,filename){
   if(window.Capacitor) return Promise.resolve("failed");
   try{ anchorDownload(blob,filename); return Promise.resolve("downloaded"); }catch(e){ return Promise.resolve("failed"); }
 }
-/* بيحفظ أي ملف مولّد ويرجّع وعد بنتيجة الحفظ: "native" | "shared" | "downloaded" | "cancelled" | "failed" */
-function saveFileEverywhere(blob,filename){
+/* الوصول لإضافات كاباسيتر: الخريطة الجاهزة Capacitor.Plugins أولاً، ولو مش
+   متملّية بنسجّل الإضافة باسمها — في بعض نسخ التطبيق المثبّتة الخريطة الجاهزة
+   ما بتتملاش رغم إن الإضافة موجودة فعلاً، فكان الحفظ بيقع من أول خطوة من غير
+   ما يجرّب، والمستخدم ما يشوفش أي حاجة بتحصل خالص */
+function capPlugin(name){
   var Cap=window.Capacitor;
-  if(Cap&&Cap.Plugins&&Cap.Plugins.Filesystem){
+  if(!Cap)return null;
+  if(Cap.Plugins&&Cap.Plugins[name])return Cap.Plugins[name];
+  if(typeof Cap.registerPlugin==="function"){try{return Cap.registerPlugin(name)}catch(e){}}
+  return null;
+}
+/* بيحفظ أي ملف مولّد ويرجّع وعد بنتيجة الحفظ: "native" | "nativeapp" | "shared" | "downloaded" | "cancelled" | "failed" */
+function saveFileEverywhere(blob,filename){
+  var FS=capPlugin("Filesystem");
+  if(FS&&typeof FS.writeFile==="function"){
     return blobToBase64(blob).then(function(b64){
-      return Cap.Plugins.Filesystem.writeFile({path:filename,data:b64,directory:"DOCUMENTS",recursive:true});
-    }).then(function(wr){
-      var uri=wr&&wr.uri?wr.uri:"";
-      if(uri&&Cap.Plugins.Share){
-        /* الملف اتحفظ خلاص — قائمة المشاركة هنا عشان يبعته لأي مكان لو حابب، وإلغاؤها مش فشل */
-        return Cap.Plugins.Share.share({title:filename,url:uri}).then(function(){ return "native"; },function(){ return "native"; });
+      /* محاولات كتابة بالترتيب، أول واحدة تنجح تكفي: مجلد المستندات (بيبان في
+         مدير الملفات)، وبعده مساحة التطبيق الخاصة (مش محتاجة أي إذن تخزين)،
+         وبعده الكاش — وبعد أي نجاح بنفتح قائمة المشاركة بالملف المحفوظ نفسه */
+      var how="native";
+      function attempt(dir){
+        var opts={path:filename,data:b64,recursive:true};
+        if(dir)opts.directory=dir;
+        return FS.writeFile(opts);
       }
-      return "native";
+      return attempt("DOCUMENTS").catch(function(){
+        how="nativeapp";
+        return attempt(null);
+      }).catch(function(){
+        return attempt("CACHE");
+      }).then(function(wr){
+        return {uri:(wr&&wr.uri)?wr.uri:"",how:how};
+      });
+    }).then(function(res){
+      var SH=capPlugin("Share");
+      if(res.uri&&SH&&typeof SH.share==="function"){
+        /* الملف اتحفظ خلاص — قائمة المشاركة هنا عشان يبعته لأي مكان لو حابب، وإلغاؤها مش فشل */
+        return SH.share({title:filename,url:res.uri}).then(function(){ return res.how; },function(){ return res.how; });
+      }
+      return res.how;
     }).catch(function(){
       return saveViaShareOrDownload(blob,filename);
     });
@@ -2880,6 +2910,7 @@ function saveFileEverywhere(blob,filename){
 }
 function saveOutcomeText(how,filename){
   if(how==="native") return "✔ اتحفظ «"+filename+"» على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات";
+  if(how==="nativeapp") return "✔ اتحفظ «"+filename+"» على جهازك جوه مساحة التطبيق — لو قائمة المشاركة فتحت ابعته منها لأي مكان أو اختار «حفظ في الملفات» عشان يوصلك في مدير الملفات";
   if(how==="shared") return "✔ اتبعت «"+filename+"» من قائمة المشاركة — لو اخترت «حفظ في الملفات» أو «التنزيلات» هتلاقيه محفوظ في جهازك";
   if(how==="downloaded") return "✔ اتنزّل «"+filename+"» — هتلاقيه في مجلد التنزيلات (Downloads)";
   if(how==="cancelled") return "اتلغى الحفظ من قائمة المشاركة — دوس زر التصدير تاني لما تكون جاهز";
@@ -2888,7 +2919,10 @@ function saveOutcomeText(how,filename){
 }
 /* بيعرض «جارٍ الحفظ» وبعدين نتيجة الحفظ الحقيقية + تفاصيل المحتوى اللي صدّره المستخدم */
 function reportSave(st,promise,filename,detail){
-  if(st) st.textContent="جارٍ حفظ «"+filename+"» على جهازك…";
+  if(st){
+    st.textContent="جارٍ حفظ «"+filename+"» على جهازك…";
+    if(st.scrollIntoView){try{st.scrollIntoView({block:"nearest"})}catch(e){}}
+  }
   promise.then(function(how){
     if(!st) return;
     if(how==="cancelled"||how==="failed"){ st.textContent=saveOutcomeText(how,filename); return; }
@@ -2924,7 +2958,7 @@ function exportCounts(){
   return {streets:streets,pathPts:np,pins:pinnedPts.length,land:gpsPts.length};
 }
 $("exportKml").addEventListener("click",function(){
-  if(!exportHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي) أو ثبّت نقطة الأول";return}
+  if(!exportHasData()){$("exportStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي) أو ثبّت نقطة الأول";return}
   var streets=exportStreetsList(),np=0;
   var k='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>لوحة المساحة — Elderwy Survey</name>';
   if(streets.length){
@@ -2950,16 +2984,16 @@ $("exportKml").addEventListener("click",function(){
     k+="</Folder>";
   }
   k+="</Document></kml>";
-  reportSave($("pathStatus"),download("streets.kml",k,"application/vnd.google-earth.kml+xml"),"streets.kml","فيه المسارات كاملة ("+np+" نقطة مسار) و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض — افتحه في Google Earth");
+  reportSave($("exportStatus"),download("streets.kml",k,"application/vnd.google-earth.kml+xml"),"streets.kml","فيه المسارات كاملة ("+np+" نقطة مسار) و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض — افتحه في Google Earth");
 });
 $("exportCsv").addEventListener("click",function(){
-  if(!exportHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي) أو ثبّت نقطة الأول";return}
+  if(!exportHasData()){$("exportStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي) أو ثبّت نقطة الأول";return}
   var streets=exportStreetsList(),np=0;
   var csv="type,name,point_no,lat,lon\n";
   streets.forEach(function(s){s.pts.forEach(function(p,i){np++;csv+='"'+(s.current?"path (current)":"street")+'","'+s.name.replace(/"/g,'""')+'",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"})});
   pinnedPts.forEach(function(p,i){csv+='"pin","'+p.name.replace(/"/g,'""')+'",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"});
   gpsPts.forEach(function(p,i){csv+='"land corner","حدود الأرض",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"});
-  reportSave($("pathStatus"),download("streets.csv","\uFEFF"+csv,"text/csv;charset=utf-8"),"streets.csv","فيه "+np+" نقطة مسار و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض");
+  reportSave($("exportStatus"),download("streets.csv","\uFEFF"+csv,"text/csv;charset=utf-8"),"streets.csv","فيه "+np+" نقطة مسار و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض");
 });
 /* ---------- UTM coordinates + DXF (AutoCAD) export ---------- */
 function mapHasData(){return exportHasData()}
@@ -2973,7 +3007,7 @@ function mapUtmZone(){
 }
 function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 $("exportUtm").addEventListener("click",function(){
-  if(!mapHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم شارع، ثبّت نقطة، أو قِس حدود أرض الأول";return}
+  if(!mapHasData()){$("exportStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم شارع، ثبّت نقطة، أو قِس حدود أرض الأول";return}
   var zone=mapUtmZone();
   var rows=["type,name,point_no,lat,lon,utm_zone,utm_E_m,utm_N_m"];
   function pushRow(type,name,no,lat,lon){
@@ -2984,7 +3018,7 @@ $("exportUtm").addEventListener("click",function(){
   c.streets.forEach(function(s){s.pts.forEach(function(p,i){pushRow(s.current?"street (current)":"street",s.name,i+1,p.lat,p.lon)})});
   pinnedPts.forEach(function(p,i){pushRow("pin",p.name,i+1,p.lat,p.lon)});
   gpsPts.forEach(function(p,i){pushRow("land corner","حدود الأرض",i+1,p.lat,p.lon)});
-  reportSave($("pathStatus"),download("utm-coordinates.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8"),"utm-coordinates.csv","إحداثيات UTM (منطقة "+zone+") — فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض بالشرقيات والشماليات بالمتر");
+  reportSave($("exportStatus"),download("utm-coordinates.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8"),"utm-coordinates.csv","إحداثيات UTM (منطقة "+zone+") — فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض بالشرقيات والشماليات بالمتر");
 });
 function dxfPair(code,val){return code+"\n"+val+"\n"}
 function dxfTextVal(s){return String(s==null?"":s).replace(/[\r\n]+/g," ").trim()}
@@ -3088,9 +3122,9 @@ function buildDXF(){
   return out.join("");
 }
 $("exportDxf").addEventListener("click",function(){
-  if(!mapHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";return}
+  if(!mapHasData()){$("exportStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";return}
   var c=exportCounts();
-  reportSave($("pathStatus"),downloadDxf("elderwy-survey-utm.dxf",buildDXF()),"elderwy-survey-utm.dxf","بإحداثيات UTM (منطقة "+mapUtmZone()+") فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتحه في AutoCAD وهتلاقي المسارات في طبقة STREETS والنقاط في PINS وحدود الأرض في LAND");
+  reportSave($("exportStatus"),downloadDxf("elderwy-survey-utm.dxf",buildDXF()),"elderwy-survey-utm.dxf","بإحداثيات UTM (منطقة "+mapUtmZone()+") فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتحه في AutoCAD وهتلاقي المسارات في طبقة STREETS والنقاط في PINS وحدود الأرض في LAND");
 });
 /* ---------- Pinned points (placemarks) ---------- */
 var pinnedPts=[], pinMode=false, pinSeq=0;
@@ -3382,11 +3416,11 @@ function makeKmzBlob(kmlStr){
    مكان الاسم، والحفظ يفشل دايماً رغم إن توليد الملف نفسه سليم. */
 $("exportKmz").addEventListener("click",function(){
   if(!exportHasData()){
-    $("pinStatus").textContent="مفيش حاجة تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";
+    $("exportStatus").textContent="مفيش حاجة تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";
     return;
   }
   var c=exportCounts();
-  reportSave($("pinStatus"),saveFileEverywhere(makeKmzBlob(buildKml()),"lawhat-masaha.kmz"),"lawhat-masaha.kmz","فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة");
+  reportSave($("exportStatus"),saveFileEverywhere(makeKmzBlob(buildKml()),"lawhat-masaha.kmz"),"lawhat-masaha.kmz","فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة");
 });
 /* ---------- KMZ / KML import: add an existing project, then edit it in the field ---------- */
 function setImportStatus(msg,on){
@@ -5367,6 +5401,7 @@ function saveToPhone(blob, filename){
 }
 function savedMsg(st, how, what){
   if(how==="native") st.textContent="✔ اتحفظ "+what+" على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات.";
+  else if(how==="nativeapp") st.textContent="✔ اتحفظ "+what+" على جهازك جوه مساحة التطبيق — لو قائمة المشاركة فتحت ابعته منها لأي مكان أو اختار «حفظ في الملفات».";
   else if(how==="shared") st.textContent="✔ اتبعت "+what+" لجهازك — لو اخترت «حفظ في الملفات» أو «التنزيلات» من القائمة اللي ظهرت هتلاقيه محفوظ في هاتفك.";
   else if(how==="cancelled") st.textContent="اتلغى الحفظ من القائمة — دوس زر الحفظ تاني لما تكون جاهز.";
   else if(how==="failed") st.textContent="⚠ الحفظ ما كمّلش — جرّب تاني، ولو فضلت المشكلة جرّب تحفظ نسخة الطباعة (HTML) بدلاً منها.";
@@ -5705,7 +5740,7 @@ var REP_FOOT="المسافات والأطوال بالمتر، والمساحا�
 /* GPS / map board: measured land, saved streets and pinned points */
 function gpsReport(){
   if(!exportHasData()){
-    $("pathStatus").textContent="مفيش بيانات تتصدّر لسه — قِس حدود أرض، ارسم مسار، أو ثبّت نقطة الأول وبعدين صدّر ورقة الـ PDF.";
+    $("exportStatus").textContent="مفيش بيانات تتصدّر لسه — قِس حدود أرض، ارسم مسار، أو ثبّت نقطة الأول وبعدين صدّر ورقة الـ PDF.";
     return;
   }
   var c=exportCounts();

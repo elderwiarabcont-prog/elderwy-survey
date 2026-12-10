@@ -109,6 +109,7 @@
   .tbl-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
   .del-btn{background:none;border:none;color:var(--danger);font-size:1.15rem;cursor:pointer;min-width:38px;min-height:38px;border-radius:8px;font-family:inherit}
   table input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-height:38px;background:var(--surface);color:var(--ink)}
+  table input:disabled{opacity:.3;background:var(--line);cursor:not-allowed}
 
   canvas.plot{width:100%;height:auto;display:block;background:var(--surface2);border-radius:12px;border:1px solid var(--line)}
   .gps-big{font-size:1.05rem}
@@ -304,6 +305,15 @@
   .sheet img.sh-img{width:100%;height:auto;border-radius:8px;margin-top:8px;border:1px solid #cfd4cc}
   .sheet .sh-foot{border-top:1.5px solid #d9d4c4;margin-top:20px;padding-top:8px;font-size:.8rem;color:#5d6a63;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .sheet .hl-row td{background:#fdf3e0;font-weight:800}
+  .sheet .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 2px}
+  .sheet .stat{background:#f4f6f2;border:1px solid #dde3da;border-radius:8px;padding:8px 12px}
+  .sheet .stat .k{font-size:.8rem;color:#5d6a63;font-weight:700}
+  .sheet .stat .v{font-size:1.08rem;font-weight:900}
+  .sheet .stat.hl{background:#fdf3e0;border-color:#ecd9ac}
+  .sheet .steps{margin-top:12px;font-size:.9rem;line-height:1.85;color:#2a352e}
+  .sheet .steps .steps-t{font-weight:900;color:#0e6b4f}
+  .sheet .steps ol{margin:6px 0 0;padding-right:22px}
+  .sheet .formula{font-size:.9rem;color:#44524a;margin-top:8px;line-height:1.7}
   @media print{
     body>*{display:none !important}
     #pdfOverlay{display:block !important;position:static;background:#fff;padding:0;overflow:visible}
@@ -324,8 +334,8 @@
 <div class="home-grid" role="navigation" aria-label="أدوات التطبيق">
   <button class="tool-card" data-go="gps" type="button" style="--tc:#0e6b4f"><span class="tc-ic">📍</span><span class="tc-t">الخريطة والقياس</span></button>
   <button class="tool-card" data-go="polygon" type="button" style="--tc:#2563eb"><span class="tc-ic">📐</span><span class="tc-t">مساحة الأرض بالإحداثيات</span></button>
-  <button class="tool-card" data-go="inverse" type="button" style="--tc:#7c3aed"><span class="tc-ic">🧭</span><span class="tc-t">المسافة والانحراف</span></button>
-  <button class="tool-card" data-go="stakeout" type="button" style="--tc:#c2410c"><span class="tc-ic">🎯</span><span class="tc-t">توقيع النقاط والخطوط</span></button>
+  <button class="tool-card" data-go="stakeout" type="button" style="--tc:#c2410c"><span class="tc-ic">🎯</span><span class="tc-t">حسابات النقاط والميول والانحرافات</span></button>
+  <button class="tool-card" data-go="stakeout-super" type="button" style="--tc:#0369a1"><span class="tc-ic">🛣️</span><span class="tc-t">الميل الطولي و Super Elivation</span></button>
   <button class="tool-card" data-go="level" type="button" style="--tc:#b45309"><span class="tc-ic">📏</span><span class="tc-t">الميزانيات والمناسيب</span></button>
   <button class="tool-card" data-go="convert" type="button" style="--tc:#0e7490"><span class="tc-ic">🔄</span><span class="tc-t">تحويل الوحدات والإحداثيات</span></button>
   <button class="tool-card" data-go="calc" type="button" style="--tc:#be185d"><span class="tc-ic">🧮</span><span class="tc-t">الآلة الحاسبة</span></button>
@@ -537,6 +547,7 @@
       <button class="btn btn-ghost btn-sm" id="exportUtm" type="button">⬇ تصدير إحداثيات UTM (CSV)</button>
       <button class="btn btn-ghost btn-sm" id="exportKml" type="button">⬇ تصدير KML (المسارات كاملة + كل النقاط — لجوجل إيرث)</button>
       <button class="btn btn-ghost btn-sm" id="exportCsv" type="button">⬇ تصدير CSV (كل نقاط المسارات + النقاط المثبتة)</button>
+      <button class="btn btn-pdf btn-sm" id="gpsPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج الخريطة والقياس (أرض + مسارات + نقاط)</button>
       <button class="btn btn-danger btn-sm" id="clearStreets" type="button">مسح كل الشوارع المحفوظة</button>
     </div>
 
@@ -561,6 +572,9 @@
       <button class="btn btn-danger" id="polyReset">تصفير</button>
     </div>
     <div id="polyOut"></div>
+    <div class="actions">
+      <button class="btn btn-pdf" id="polyPdf" type="button">📄 حفظ ورقة PDF في الهاتف — مساحة الأرض بكل تفاصيلها</button>
+    </div>
   </div>
   <div class="card" id="polyDrawCard" style="display:none">
     <h2>رسم الشكل</h2>
@@ -570,7 +584,7 @@
 
 <!-- ============ INVERSE ============ -->
 <section class="page" id="panel-inverse">
-  <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">🧭 المسافة والانحراف بين نقطتين</span></div>
+  <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">🧭 المسافة والانحراف بين نقطتين</span></div>
   <div class="grid2">
     <div class="card">
       <h2>المسافة والانحراف بين نقطتين (إحداثيات مستوية)</h2>
@@ -584,6 +598,9 @@
       </div>
       <div class="actions"><button class="btn btn-primary" id="invCalc">احسب</button></div>
       <div id="invOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="invPdf" type="button">📄 حفظ ورقة PDF في الهاتف — المسافة والانحراف بكل تفاصيلهما</button>
+      </div>
     </div>
     <div class="card">
       <h2>المسافة بين نقطتين على الخريطة (GPS)</h2>
@@ -600,15 +617,19 @@
         <button class="btn btn-ghost" id="hvDemo">مثال: القاهرة ← الإسكندرية</button>
       </div>
       <div id="hvOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="hvPdf" type="button">📄 حفظ ورقة PDF في الهاتف — مسافة الخريطة (GPS) بكل تفاصيلها</button>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- ============ STAKEOUT ============ -->
 <section class="page" id="panel-stakeout">
-  <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">🎯 توقيع النقاط والخطوط والدوائر</span></div>
+  <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">🎯 حسابات النقاط والميول والانحرافات</span></div>
 <div class="home-grid" role="navigation" aria-label="أدوات القسم">
   <button class="tool-card" data-go="stakeout-point" type="button" style="--tc:#c2410c"><span class="tc-ic">📍</span><span class="tc-t">توقيع نقطة جديدة</span></button>
+  <button class="tool-card" data-go="inverse" type="button" style="--tc:#7c3aed"><span class="tc-ic">🧭</span><span class="tc-t">المسافة والانحراف</span></button>
   <button class="tool-card" data-go="stakeout-slope" type="button" style="--tc:#b45309"><span class="tc-ic">↗️</span><span class="tc-t">الميل وفرق المنسوب</span></button>
   <button class="tool-card" data-go="stakeout-circle" type="button" style="--tc:#7c3aed"><span class="tc-ic">⭕</span><span class="tc-t">سنتر دائرة من ٣ نقاط</span></button>
   <button class="tool-card" data-go="stakeout-circlepts" type="button" style="--tc:#be185d"><span class="tc-ic">🎯</span><span class="tc-t">نقاط على حدود دائرة</span></button>
@@ -632,19 +653,157 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="stCalc">احسب إحداثيات النقطة الجديدة</button></div>
     <div id="stOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="stPdf" type="button">📄 حفظ ورقة PDF في الهاتف — توقيع النقطة الجديدة بكل تفاصيلها</button></div>
     </div>
 </section>
 
 <section class="page" id="panel-stakeout-slope">
   <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">↗️ الميل وفرق المنسوب</span></div>
 <div class="card">
-    <h2>حاسبة الميل والفرق في المنسوب</h2>
+    <h2>مناسيب وسيطة بين منسوب بداية ونهاية — على الميل المنتظم</h2>
+    <p class="sub">ادخل منسوب البداية ومنسوب النهاية والطول الكلي بين النقطتين الأول، وبعدين اكتب المسافات الوسطية — وهيطلع لك منسوب كل مسافة على الميل المستقيم بين البداية والنهاية.</p>
+
+    <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — نقطة البداية ونقطة النهاية والطول الكلي بينهما</h3>
     <div class="row">
-      <div class="field"><label for="slDist">المسافة الأفقية (متر)</label><input type="number" step="any" id="slDist" placeholder="100"></div>
-      <div class="field"><label for="slRise">فرق المنسوب (متر)</label><input type="number" step="any" id="slRise" placeholder="2.5"></div>
+      <div class="field"><label for="slStartLevel">منسوب نقطة البداية (متر)</label><input type="number" step="any" id="slStartLevel" placeholder="مثال: 50.000"></div>
+      <div class="field"><label for="slEndLevel">منسوب نقطة النهاية (متر)</label><input type="number" step="any" id="slEndLevel" placeholder="مثال: 48.500"></div>
+      <div class="field"><label for="slTotalDist">الطول الكلي بين البداية والنهاية (متر)</label><input type="number" step="any" id="slTotalDist" placeholder="مثال: 100"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="slCalc">احسب الميل</button></div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — المسافات الوسطية بين البداية والنهاية</h3>
+      <div class="field"><label for="slMode">المسافات الوسطية اللي معاك مقاسة إزاي؟</label>
+        <select id="slMode">
+          <option value="segments" selected>مسافات متتالية — كل مسافة من النقطة اللي قبلها (مثال: من البداية ٢٠، وبعدها ٢٥، وبعدها ٢٠…)</option>
+          <option value="fromStart">مسافات من نقطة البداية — محطات (مثال: ٢٠، ٤٥، ٦٥… من البداية)</option>
+          <option value="fixed">مسافة ثابتة متكررة — محطة كل كام متر على الطول الكلي</option>
+        </select>
+      </div>
+      <div class="field" id="slSegWrap"><label for="slSegList">المسافات الوسطية المتتالية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="slSegList" inputmode="decimal" placeholder="مثال: 20، 25، 20، 15"></div>
+      <div class="field" id="slChainWrap" style="display:none"><label for="slChainList">محطات النقاط الوسطية من نقطة البداية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="slChainList" inputmode="decimal" placeholder="مثال: 20، 45، 65، 80"></div>
+      <div class="field" id="slFixedWrap" style="display:none"><label for="slInterval">المسافة الثابتة بين كل محطتين (متر)</label><input type="number" step="any" id="slInterval" placeholder="مثال: 20"></div>
+      <p class="formula">مجموع المسافات الوسطية لازم ما يعدّيش الطول الكلي — ونقطة النهاية بتتحسب دايماً كآخر نقطة في الجدول بمنسوب النهاية اللي كتبته.</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="slCalc" type="button">احسب منسوب كل مسافة</button>
+      <button class="btn btn-ghost" id="slDemo" type="button">مثال جاهز</button>
+      <button class="btn btn-danger" id="slReset" type="button">↺ تصفير</button>
+      <button class="btn btn-pdf" id="slPdf" type="button">📄 حفظ ورقة PDF في الهاتف — المناسيب الوسيطة بكل تفاصيلها</button>
+    </div>
+    <p class="empty-note" id="slMsg" style="display:none;margin-top:12px"></p>
     <div id="slOut"></div>
+    <canvas id="slCanvas" width="720" height="360" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم البروفيل الطولي بين منسوب البداية والنهاية"></canvas>
+  </div>
+</section>
+
+<section class="page" id="panel-stakeout-super">
+  <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">🛣️ الميل الطولي و Super Elivation</span></div>
+<div class="card">
+    <h2>مناسيب السنتر واليمين والشمال على طول باكية — طريق أو كوبري</h2>
+    <p class="sub">ادخل نقطة بداية الباكية ونقطة نهايتها — لكل نقطة اسم وإحداثيات ومنسوب سنتر وميل عرضي يمين وميل عرضي شمال لوحدهم (لأن الميل ممكن يختلف يمين عن شمال) — والأداة هتحسب الطول والميل الطولي منهم تلقائياً، وبعدين اكتب المسافات اللي عايز الحساب عندها — والإخراج هيبقى نقط جاهزة للتوقيع: عند كل مسافة نقطة سنتر ونقطة يمين ونقطة شمال (لو مطلوبين)، وكل نقطة طالعة باسمها وإحداثياتها E و N ومنسوبها وميل جانبها — وإحداثيات اليمين والشمال محسوبة على خط عمودي على المحور (زاوية قائمة ٩٠°) عند نفس المسافة. مع رسومات باين فيها علامة الزاوية القائمة عند كل محطة والمسافات بين التقسيمات، وورقة PDF فيها كل ده. ولو الباكية مش خط مستقيم، ضيف نقطة وسيطة أو أكتر باسمها على المحور بين البداية والنهاية من قسم النقاط الوسيطة — الأداة هتعرف منها إن المحور منحنى، وتحسب سنتر الدائرة ونصف قطرها، والخط العمودي على المنحنى بيبقى في اتجاه سنتر الدائرة.</p>
+
+    <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — نقطة بداية الباكية</h3>
+    <div class="row">
+      <div class="field"><label for="seName1">اسم نقطة البداية</label><input type="text" id="seName1" placeholder="مثال: P1 — أو سيبها فاضية وهتتسمى «البداية»"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="seE1">إحداثي E لنقطة البداية</label><input type="number" step="any" id="seE1" placeholder="مثال: 1000.000"></div>
+      <div class="field"><label for="seN1">إحداثي N لنقطة البداية</label><input type="number" step="any" id="seN1" placeholder="مثال: 2000.000"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="seLvl1">منسوب السنتر عند البداية (متر)</label><input type="number" step="any" id="seLvl1" placeholder="مثال: 52.400"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="seCrossR1">الميل العرضي يمين عند البداية (%) — موجب = اليمين أعلى من السنتر، سالب = اليمين أوطى</label><input type="number" step="any" id="seCrossR1" placeholder="مثال: 2 — موجب أو سالب أو صفر"></div>
+      <div class="field"><label for="seCrossL1">الميل العرضي شمال عند البداية (%) — موجب = الشمال أعلى من السنتر، سالب = الشمال أوطى</label><input type="number" step="any" id="seCrossL1" placeholder="مثال: -2 — ممكن يختلف عن اليمين"></div>
+    </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — نقطة نهاية الباكية</h3>
+      <div class="row">
+        <div class="field"><label for="seName2">اسم نقطة النهاية</label><input type="text" id="seName2" placeholder="مثال: P2 — أو سيبها فاضية وهتتسمى «النهاية»"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="seE2">إحداثي E لنقطة النهاية</label><input type="number" step="any" id="seE2" placeholder="مثال: 1030.000"></div>
+        <div class="field"><label for="seN2">إحداثي N لنقطة النهاية</label><input type="number" step="any" id="seN2" placeholder="مثال: 2040.000"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="seLvl2">منسوب السنتر عند النهاية (متر)</label><input type="number" step="any" id="seLvl2" placeholder="مثال: 53.150"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="seCrossR2">الميل العرضي يمين عند النهاية (%) — موجب = اليمين أعلى من السنتر، سالب = اليمين أوطى</label><input type="number" step="any" id="seCrossR2" placeholder="مثال: 6 — موجب أو سالب أو صفر"></div>
+        <div class="field"><label for="seCrossL2">الميل العرضي شمال عند النهاية (%) — موجب = الشمال أعلى من السنتر، سالب = الشمال أوطى</label><input type="number" step="any" id="seCrossL2" placeholder="مثال: -6 — ممكن يختلف عن اليمين"></div>
+      </div>
+      <p class="formula">طول الباكية بيتحسب من إحداثيات البداية والنهاية، والميل الطولي = فرق منسوب السنتر ÷ الطول — مش محتاج تدخلهم بإيدك.</p>
+    </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — نقاط وسيطة بين البداية والنهاية (اختياري — لتحديد شكل المحور: مستقيم ولا منحنى)</h3>
+      <div id="seMidList"></div>
+      <div id="seMidEditor" style="display:none;margin-top:10px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:14px">
+        <div class="row">
+          <div class="field"><label for="seMidName">اسم النقطة الوسيطة (اختياري)</label><input type="text" id="seMidName" placeholder="مثال: نقطة وسط المنحنى — أو سيبها فاضية وهتتسمى تلقائياً"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="seMidE">إحداثي E للنقطة الوسيطة</label><input type="number" step="any" id="seMidE" placeholder="مثال: 1018.200"></div>
+          <div class="field"><label for="seMidN">إحداثي N للنقطة الوسيطة</label><input type="number" step="any" id="seMidN" placeholder="مثال: 2017.600"></div>
+        </div>
+        <p class="empty-note" id="seMidErr" style="display:none;margin:0 0 10px"></p>
+        <div class="actions" style="margin-top:0">
+          <button class="btn btn-primary btn-sm" id="seMidSave" type="button">✔ حفظ النقطة</button>
+          <button class="btn btn-ghost btn-sm" id="seMidCancel" type="button">إلغاء</button>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn btn-ghost" id="seMidAdd" type="button">+ إضافة نقطة</button>
+      </div>
+      <p class="formula">لو الباكية خط مستقيم من البداية للنهاية ما تضيفش أي نقطة. ولو الطريق أو الكوبري ماشي في منحنى، دوس «+ إضافة نقطة» واكتب اسم النقطة لو عايز (أو سيبه فاضي وهيتسمى تلقائياً) وإحداثي E وإحداثي N لنقطة واقعة على المنحنى نفسه بين البداية والنهاية ودوس «حفظ النقطة» — وتقدر تضيف أكتر من نقطة بنفس الطريقة، وكل نقطة بتتحفظ باسمها وتظهر في القايمة فوق وتقدر تمسحها بزرار ✕. الأداة هتعرف من النقاط دي إن المحور منحنى مش مستقيم، وتحسب سنتر الدائرة اللي المنحنى جزء منها ونصف قطرها ومكان السنتر — يمين ولا شمال اتجاه السير من البداية للنهاية. وعلى المنحنى اكتب ميل اليمين وميل الشمال كل واحد لوحده زي ما هو مطلوب في الشغل: لو عايز الانحدار ناحية السنتر (السوبر إليفيشن المعتاد) خلّي ميل جهة السنتر سالب (أوطى من السنتر) وميل الجهة الخارجية موجب (أعلى من السنتر)، ولو عايز العكس اعكس الإشارات. النقاط الوسيطة هتظهر في جدول النتائج باسمها ومسافتها من البداية ومناسيبها زي أي نقطة محسوبة.</p>
+    </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الأوفستات والنقاط المطلوب حسابها</h3>
+      <div class="row">
+        <div class="field"><label for="seOffR">أوفست اليمين — من السنتر لحافة اليمين (متر)</label><input type="number" step="any" id="seOffR" placeholder="مثال: 3.65"></div>
+        <div class="field"><label for="seOffL">أوفست الشمال — من السنتر لحافة الشمال (متر)</label><input type="number" step="any" id="seOffL" placeholder="مثال: 3.65"></div>
+        <div class="field"><label for="seSide">النقاط اللي عايز مناسيبها عند كل مسافة</label>
+          <select id="seSide">
+            <option value="all" selected>الكل — السنتر واليمين والشمال</option>
+            <option value="cR">السنتر واليمين</option>
+            <option value="cL">السنتر والشمال</option>
+            <option value="c">السنتر بس</option>
+          </select>
+        </div>
+      </div>
+      <p class="formula">الميل العرضي بيتكتب يمين وشمال كل واحد لوحده، وكل ميل بيتدرّج لوحده بين البداية والنهاية: منسوب اليمين = منسوب السنتر + (ميل اليمين٪ × أوفست اليمين)، ومنسوب الشمال = منسوب السنتر + (ميل الشمال٪ × أوفست الشمال) — والموجب (+) معناه إن الجهة دي أعلى من السنتر والسالب (−) معناها أوطى منه، فلو الطريق مايل كله على جهة واحدة هتلاقي ميل جهة موجب والتانية سالب، ولو فيه تاج (السنتر أعلى من الجانبين) هتلاقي الميلين سالب. ونقطة اليمين ونقطة الشمال عند كل مسافة واقعة على خط عمودي على المحور عند نقطة السنتر — زاوية قائمة ٩٠° بين الخط العمودي والمحور (على الخط المستقيم عمودي على المستقيم، وعلى المنحنى عمودي على المماس وبيعدّي بسنتر الدائرة) — وإحداثياتهم بتتحسب من كده وبتطلع في جدول النقط. و«اليمين والشمال» وانت ماشي من نقطة البداية لنقطة النهاية.</p>
+    </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٥ — المسافات اللي هيتحسب عندها</h3>
+      <div class="field"><label for="seMode">المسافات اللي معاك مقاسة إزاي؟</label>
+        <select id="seMode">
+          <option value="segments" selected>مسافات متتالية — كل مسافة من النقطة اللي قبلها (مثال: من البداية ١٠، وبعدها ١٠، وبعدها ١٠…)</option>
+          <option value="fromStart">مسافات من نقطة البداية — محطات (مثال: ١٠، ٢٠، ٣٠… من البداية)</option>
+          <option value="fixed">مسافة ثابتة متكررة — محطة كل كام متر على طول الباكية</option>
+        </select>
+      </div>
+      <div class="field" id="seSegWrap"><label for="seSegList">المسافات الوسطية المتتالية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="seSegList" inputmode="decimal" placeholder="مثال: 10، 10، 10، 10"></div>
+      <div class="field" id="seChainWrap" style="display:none"><label for="seChainList">محطات النقاط الوسطية من نقطة البداية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="seChainList" inputmode="decimal" placeholder="مثال: 10، 20، 30، 40"></div>
+      <div class="field" id="seFixedWrap" style="display:none"><label for="seInterval">المسافة الثابتة بين كل محطتين (متر)</label><input type="number" step="any" id="seInterval" placeholder="مثال: 10"></div>
+      <p class="formula">مجموع المسافات الوسطية لازم ما يعدّيش طول الباكية — ونقطة النهاية بتتحسب دايماً كآخر نقطة في الجدول بمنسوبها وميلها العرضي اللي كتبتهم.</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="seCalc" type="button">احسب المناسيب على طول الباكية</button>
+      <button class="btn btn-ghost" id="seDemo" type="button">مثال جاهز</button>
+      <button class="btn btn-danger" id="seReset" type="button">↺ تصفير</button>
+      <button class="btn btn-pdf" id="sePdf" type="button">📄 حفظ ورقة PDF في الهاتف — الميل الطولي و Super Elivation بكل تفاصيلها</button>
+    </div>
+    <p class="empty-note" id="seMsg" style="display:none;margin-top:12px"></p>
+    <div id="seOut"></div>
+    <canvas id="seCanvas" width="720" height="360" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم البروفيل الطولي للباكية — السنتر واليمين والشمال"></canvas>
+    <canvas id="seXCanvas" width="720" height="320" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم المقطع العرضي عند بداية الباكية ونهايتها"></canvas>
+    <canvas id="sePlanCanvas" width="720" height="420" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم مسقط أفقي لمحور الباكية — مستقيم أو منحنى وسنتر الدائرة"></canvas>
   </div>
 </section>
 
@@ -666,6 +825,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="ccCalc" type="button">احسب السنتر ونصف القطر</button></div>
     <div id="ccOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="ccPdf" type="button">📄 حفظ ورقة PDF في الهاتف — سنتر الدائرة بكل تفاصيله</button></div>
     </div>
 </section>
 
@@ -691,6 +851,7 @@
     <div class="actions"><button class="btn btn-primary" id="cpCalc" type="button">احسب إحداثيات النقاط</button></div>
     <div id="cpOut"></div>
     <canvas id="cpCanvas" width="680" height="380" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم الدائرة والنقاط"></canvas>
+    <div class="actions"><button class="btn btn-pdf" id="cpPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نقاط حدود الدائرة بكل تفاصيلها</button></div>
     </div>
 </section>
 
@@ -731,6 +892,7 @@
     <div class="actions"><button class="btn btn-primary" id="ldCalc" type="button">احسب إحداثيات المحطات والأوفست</button></div>
     <div id="ldOut"></div>
     <canvas id="ldCanvas" width="680" height="380" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم الخط والمحطات والأوفست"></canvas>
+    <div class="actions"><button class="btn btn-pdf" id="ldPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تقسيم الخط والأوفست بكل تفاصيله</button></div>
     </div>
 </section>
 
@@ -739,7 +901,7 @@
   <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">📏 الميزانيات وحساب المناسيب</span></div>
 <div class="home-grid" role="navigation" aria-label="أدوات القسم">
   <button class="tool-card" data-go="level-quick" type="button" style="--tc:#b45309"><span class="tc-ic">⚡</span><span class="tc-t">ميزانية سريعة</span></button>
-  <button class="tool-card" data-go="level-table" type="button" style="--tc:#0e6b4f"><span class="tc-ic">📋</span><span class="tc-t">جدول الميزانية الكامل</span></button>
+  <button class="tool-card" data-go="level-table" type="button" style="--tc:#0e6b4f"><span class="tc-ic">📋</span><span class="tc-t">تحقيق ميزانية</span></button>
   <button class="tool-card" data-go="level-grid" type="button" style="--tc:#7c3aed"><span class="tc-ic">🕸️</span><span class="tc-t">الميزانية الشبكية</span></button>
   <button class="tool-card" data-go="level-sewer" type="button" style="--tc:#0e7490"><span class="tc-ic">🚰</span><span class="tc-t">مناسيب خطوط الصرف</span></button>
 </div>
@@ -756,13 +918,13 @@
       <div class="field"><label for="svBmBS">القراءة على الروبير — خلفية BS (متر)</label><input type="number" step="any" id="svBmBS" placeholder="1.425"></div>
     </div>
     <div class="results" style="margin-top:6px">
-      <div class="stat hl"><div class="k">سطح الميزان (ارتفاع الجهاز HI)</div><div class="v"><span class="num" id="svHI">—</span> <small>متر</small></div></div>
-      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
+      <div class="stat hl"><div class="k">منسوب سطح الميزان (HI)</div><div class="v"><span class="num" id="svHI">—</span> <small>متر</small></div></div>
+      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">منسوب سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
     </div>
     <p class="empty-note" id="svHiNote" style="margin-top:12px">اكتب منسوب الروبير والقراءة عليه.</p>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — نقاط جديدة: الاسم والقراءة ← المنسوب</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — نقاط جديدة: الاسم والقراءة ← منسوب النقطة</h3>
       <div class="row">
         <div class="field" style="flex:2 1 200px"><label for="svPtName">اسم النقطة (سمّيها زي ما انت محتاج)</label><input type="text" id="svPtName" placeholder="مثال: أول الشارع / غطاء البلاعة / ركن الأرض"></div>
         <div class="field"><label for="svPtReading">قراءة القامة على النقطة (متر)</label><input type="number" step="any" id="svPtReading" placeholder="1.265"></div>
@@ -775,7 +937,7 @@
         <p class="empty-note" id="svEmpty">لسه مفيش نقاط مضافة.</p>
         <div class="tbl-wrap" id="svTableWrap" style="display:none">
           <table style="min-width:420px">
-            <thead><tr><th>#</th><th>اسم النقطة</th><th class="num">القراءة (م)</th><th class="num">المنسوب (م)</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>اسم النقطة</th><th class="num">القراءة (م)</th><th class="num">منسوب النقطة (م)</th><th></th></tr></thead>
             <tbody id="svBody"></tbody>
           </table>
         </div>
@@ -789,23 +951,24 @@
 </section>
 
 <section class="page" id="panel-level-table">
-  <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">📋 جدول الميزانية الكامل</span></div>
+  <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">📋 تحقيق ميزانية</span></div>
 <div class="card">
-    <h2>جدول الميزانية الكامل — طريقة ارتفاع الجهاز (للمحطات ونقاط الدوران)</h2>
+    <h2>تحقيق ميزانية — طريقة منسوب سطح الميزان (تحقيق وتقفيل الميزانية: محطات ونقاط دوران ونقاط وسيطة)</h2>
     <div class="row">
       <div class="field" style="max-width:260px"><label for="bmElev">منسوب الروبير BM (متر)</label><input type="number" step="any" id="bmElev" value="100.000"></div>
     </div>
     <div class="tbl-wrap">
       <table>
-        <thead><tr><th>المحطة</th><th class="num">خلفية BS</th><th class="num">أمامية FS</th><th class="num">ارتفاع الجهاز HI</th><th class="num">المنسوب (م)</th><th></th></tr></thead>
+        <thead><tr><th>المحطة</th><th class="num">خلفية BS</th><th class="num">متوسطات IS</th><th class="num">أمامية FS</th><th class="num">منسوب سطح الميزان HI</th><th class="num">منسوب النقطة (م)</th><th></th></tr></thead>
         <tbody id="lvlBody"></tbody>
       </table>
     </div>
+    <p class="formula">أول نقطة في الجدول خلفية BS فقط (المتوسطة والأمامية مقفولين عندها)، وآخر نقطة أمامية FS فقط (الخلفية والمتوسطة مقفولين عندها) — الميزانية بتبدأ بخلفية على الروبير وبتتقفل بأمامية على نقطة الإغلاق. خانة «متوسطات IS» في النص بين الخلفية والأمامية: حط فيها قراءات النقاط الوسيطة اللي مفيش عندها نقطة دوران — منسوب النقطة = منسوب سطح الميزان − المتوسطة، ومش بتغيّر منسوب سطح الميزان ومش بتدخل في مجموع الأماميات ولا في التحقق الحسابي بتاع تقفيل الميزانية. عند نقطة الدوران بيظهر في صفها منسوب النقطة ومنسوب سطح ميزان جديد: منسوب النقطة بييجي من سطح الميزان القديم (سطح الميزان القديم − قراءة الأمامية FS)، وسطح الميزان الجديد = منسوب نفس النقطة + قراءة الخلفية BS من الوقفة الجديدة، وكل المناسيب اللي بتتحسب بعدها بتتحسب من سطح الميزان الجديد. ونقطة الدوران ممكن تتكتب في صف واحد (أمامية وخلفية مع بعض) أو في صفين ورا بعض بنفس الاسم: صف أمامية FS يقفل الوقفة القديمة وصف خلفية BS يفتح الوقفة الجديدة — والحساب واحد في الحالتين.</p>
     <div class="actions">
       <button class="btn btn-ghost" id="lvlAdd">+ إضافة محطة</button>
       <button class="btn btn-ghost" id="lvlDemo">مثال جاهز</button>
       <button class="btn btn-danger" id="lvlReset">تصفير</button>
-      <button class="btn btn-pdf" id="lvlPdf" type="button">📄 حفظ ورقة PDF في الهاتف — جدول الميزانية الكامل بكل تفاصيله</button>
+      <button class="btn btn-pdf" id="lvlPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحقيق الميزانية بكل تفاصيلها</button>
     </div>
     <div id="lvlOut"></div>
     </div>
@@ -822,8 +985,8 @@
       <div class="field"><label for="grBmBS">القراءة على الروبير — خلفية BS (متر)</label><input type="number" step="any" id="grBmBS" placeholder="1.425"></div>
     </div>
     <div class="results" style="margin-top:6px">
-      <div class="stat hl"><div class="k">سطح الميزان (ارتفاع الجهاز HI)</div><div class="v"><span class="num" id="grHI">—</span> <small>متر</small></div></div>
-      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
+      <div class="stat hl"><div class="k">منسوب سطح الميزان (HI)</div><div class="v"><span class="num" id="grHI">—</span> <small>متر</small></div></div>
+      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">منسوب سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
@@ -884,37 +1047,51 @@
         </select>
       </div>
       <div class="field" id="swDiaCustomWrap" style="display:none"><label for="swDiaCustom">القطر المخصص (مم)</label><input type="number" step="any" id="swDiaCustom" placeholder="1000"></div>
-      <div class="field"><label for="swSlopeMode">الميل المستخدم</label>
+      <div class="field"><label for="swSlopeMode">طريقة الميل — اختار واحدة من الاتنين</label>
         <select id="swSlopeMode">
-          <option value="code" selected>أقل ميل بالكود المصري للقطر</option>
-          <option value="custom">ميل مخصص — اكتبه بنفسك</option>
+          <option value="code" selected>الميل بالكود المصري — أقل ميل مسموح للقطر</option>
+          <option value="custom">الميل اليدوي — اكتب الميل بنفسك</option>
         </select>
       </div>
     </div>
     <div class="row">
-      <div class="field"><label for="swSlopePct">الميل (%)</label><input type="number" step="any" id="swSlopePct" placeholder="0.22"></div>
-      <div class="field"><label for="swSlopeRatio">الميل كنسبة 1 : X</label><input type="number" step="any" id="swSlopeRatio" placeholder="455"></div>
-      <div class="field"><label for="swMinSlope">أقل ميل بالكود لهذا القطر</label><input type="text" id="swMinSlope" readonly tabindex="-1"></div>
+      <div class="field"><label for="swSlopePct">الميل (%) — للميل اليدوي</label><input type="number" step="any" id="swSlopePct" placeholder="0.22"></div>
+      <div class="field"><label for="swSlopeRatio">الميل كنسبة 1 : X — للميل اليدوي</label><input type="number" step="any" id="swSlopeRatio" placeholder="455"></div>
+      <div class="field"><label for="swMinSlope">أقل ميل بالكود المصري لهذا القطر</label><input type="text" id="swMinSlope" readonly tabindex="-1"></div>
     </div>
+    <p class="formula">اختار طريقة الميل اللي هنمشي عليها: «الميل بالكود المصري» بياخد أقل ميل مسموح لقطر الماسورة من جدول الكود تلقائياً، و«الميل اليدوي» بيخليك تكتب الميل بنفسك بالنسبة المئوية أو كنسبة 1 : X — وكل الحسابات (الـ Invert وقاع الحفر والسرعة) بتتم على الميل اللي اخترته.</p>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — بداية الخط والمسافات بين المنهولات</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — بداية الخط والمنهولات (تُضاف يدوياً واحداً واحداً)</h3>
       <div class="row">
-        <div class="field"><label for="swPrefix">بادئة أسماء المنهولات</label><input type="text" id="swPrefix" value="M" placeholder="M أو منهول"></div>
-        <div class="field"><label for="swStartInv">منسوب قاع الماسورة (Invert) عند أول منهول (متر)</label><input type="number" step="any" id="swStartInv" placeholder="45.200"></div>
+        <div class="field"><label for="swPrefix">بادئة أسماء المنهولات الجديدة</label><input type="text" id="swPrefix" value="M" placeholder="M أو منهول"></div>
+        <div class="field"><label for="swStartInv">منسوب قاع الماسورة (Invert) عند منهول البداية (متر)</label><input type="number" step="any" id="swStartInv" placeholder="45.200"></div>
+        <div class="field"><label for="swBedDepth">سمك الفرشة تحت الـ Invert — قاع الحفر تحته بـ (متر)</label><input type="number" step="any" id="swBedDepth" value="0.10"></div>
       </div>
+      <div class="tbl-wrap">
+        <table style="min-width:560px">
+          <thead><tr><th>#</th><th>اسم المنهول</th><th class="num">المسافة من اللي قبله (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th></th></tr></thead>
+          <tbody id="swMhBody"></tbody>
+        </table>
+      </div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm" id="swAddMh" type="button">+ إضافة منهول</button>
+      </div>
+      <p class="formula">كل منهول بتضيفه بنفسك: اكتب اسمه والمسافة من المنهول اللي قبله ومنسوب الأرض الطبيعية عنده — والـ Invert بيتحسب لوحده من الميل، وقاع الحفر = الـ Invert − ٠٫١٠ م (سمك الفرشة).</p>
+      </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — منسوب سطح الميزان HI (من الروبير)</h3>
       <div class="row">
-        <div class="field"><label for="swDistMode">المسافات بين المنهولات</label>
-          <select id="swDistMode">
-            <option value="fixed" selected>مسافة ثابتة بين كل منهولين</option>
-            <option value="list">قائمة مسافات مختلفة</option>
-          </select>
-        </div>
-        <div class="field" id="swDistWrap"><label for="swDist">المسافة الثابتة بين المنهولات (متر)</label><input type="number" step="any" id="swDist" placeholder="40"></div>
-        <div class="field" id="swSegsWrap"><label for="swSegs">عدد الوصلات (بين المنهولات)</label><input type="number" step="1" id="swSegs" placeholder="4"></div>
+        <div class="field"><label for="swBenchLevel">منسوب الروبير (متر)</label><input type="number" step="any" id="swBenchLevel" placeholder="48.000"></div>
+        <div class="field"><label for="swBenchReading">قراءة القامة على الروبير BS (متر)</label><input type="number" step="any" id="swBenchReading" placeholder="1.250"></div>
+        <div class="field"><label for="swHI">منسوب سطح الميزان HI (متر) — محسوب</label><input type="text" id="swHI" readonly tabindex="-1"></div>
       </div>
-      <div class="field" id="swDistListWrap" style="display:none"><label for="swDistList">المسافات بين المنهولات بالترتيب (متر) — افصل بينها بفاصلة أو مسافة</label><input type="text" id="swDistList" inputmode="decimal" placeholder="مثال: 40، 35.5، 42، 38"></div>
-      <div class="field"><label for="swGroundList">مناسيب الأرض عند المنهولات بالترتيب (اختياري — لحساب عمق الحفر والغطاء)</label><input type="text" id="swGroundList" inputmode="decimal" placeholder="مثال: 48.50، 48.35، 48.10، 47.90، 47.75"></div>
+      <p class="formula">منسوب سطح الميزان HI = منسوب الروبير + قراءة القامة عليه. وبناءً عليه بتطلع قراءة القامة المتوقعة على الأرض الطبيعية عند كل منهول = HI − منسوب الأرض — وبتظهر في جدول النتائج وورقة الـ PDF.</p>
+      </div>
+
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الحساب والتصدير</h3>
       <div class="actions" style="margin-top:2px">
         <button class="btn btn-ghost" id="swDemo" type="button">مثال جاهز</button>
         <button class="btn btn-danger" id="swReset" type="button">↺ تصفير</button>
@@ -969,6 +1146,9 @@
         </div>
       </div>
       <div id="areaOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="areaPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات المساحة بكل تفاصيله</button>
+      </div>
       </div>
 </section>
 
@@ -1005,6 +1185,9 @@
         </div>
       </div>
       <div id="lenOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="lenPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الطول بكل تفاصيله</button>
+      </div>
     </div>
 </section>
 
@@ -1031,6 +1214,9 @@
         </div>
       </div>
       <div id="volOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="volPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الحجم بكل تفاصيله</button>
+      </div>
     </div>
 </section>
 
@@ -1055,6 +1241,9 @@
         </div>
       </div>
       <div id="wgtOut"></div>
+      <div class="actions">
+        <button class="btn btn-pdf" id="wgtPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الوزن بكل تفاصيله</button>
+      </div>
       </div>
 </section>
 
@@ -1077,6 +1266,9 @@
       </div>
     </div>
     <div id="angOut"></div>
+    <div class="actions">
+      <button class="btn btn-pdf" id="angPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الزوايا بكل تفاصيله</button>
+    </div>
     </div>
 </section>
 
@@ -1099,6 +1291,9 @@
         <div class="actions"><button class="btn btn-primary" id="dms2dd">حوّل إلى عشري</button></div>
         <div id="dmsOut"></div>
       </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-pdf" id="dmsPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل عشري ⇄ DMS بكل تفاصيله</button>
     </div>
   </div>
 </section>
@@ -1289,6 +1484,9 @@
       </div>
 
       <div class="calc-hist" id="calcHist"></div>
+      <div class="actions" style="margin-top:14px">
+        <button class="btn btn-pdf" id="calcPdf" type="button">📄 حفظ ورقة PDF في الهاتف — سجل عمليات الآلة الحاسبة</button>
+      </div>
     </div>
   </div>
 </section>
@@ -1341,6 +1539,7 @@
       </div>
     </div>
     <div id="lwUOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwUPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة تحويل وحدات المساحة</button></div>
   </div>
 </section>
 
@@ -1414,6 +1613,7 @@
     </div>
 
     <div id="lwTriOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwTriPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المثلث بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1441,6 +1641,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRCalc" type="button">احسب الضلع والزوايا والمساحة</button></div>
     <div id="lwROut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المثلث القائم بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1461,6 +1662,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwSCalc" type="button">احسب</button></div>
     <div id="lwSOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwSPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المربع بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1482,6 +1684,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRcCalc" type="button">احسب</button></div>
     <div id="lwRcOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRcPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المستطيل بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1504,6 +1707,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwPCalc" type="button">احسب</button></div>
     <div id="lwPOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwPPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة متوازي الأضلاع بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1530,6 +1734,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwTzCalc" type="button">احسب</button></div>
     <div id="lwTzOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwTzPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة شبه المنحرف بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1551,6 +1756,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRhCalc" type="button">احسب</button></div>
     <div id="lwRhOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRhPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المعين بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1579,6 +1785,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwQCalc" type="button">احسب</button></div>
     <div id="lwQOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwQPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة الشكل الرباعي بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1601,6 +1808,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRgCalc" type="button">احسب</button></div>
     <div id="lwRgOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRgPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة الشكل المنتظم بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1620,6 +1828,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwCCalc" type="button">احسب</button></div>
     <div id="lwCOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwCPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب الدائرة بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1640,6 +1849,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwScCalc" type="button">احسب</button></div>
     <div id="lwScOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwScPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة القطاع الدائري بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1684,6 +1894,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwBRbCalc" type="button">احسب الانحراف الدائري</button></div>
     <div id="lwBRbOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwBPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج الانحرافات بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1731,6 +1942,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwPoCalc" type="button">احسب إحداثي النقطة المجهولة</button></div>
     <div id="lwPoOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwCoPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج حساب الإحداثيات بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1757,6 +1969,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwStCalc" type="button">احسب المسافة</button></div>
     <div id="lwStOut"></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwStPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المسافة بالميزان بخطوات الحل</button></div>
   </div>
 </section>
 
@@ -1977,6 +2190,17 @@ function ensureLeaflet(cb){
 }
 var pdfLibState=0, pdfLibWaiters=[]; // 0 idle, 1 loading, 2 ready
 function pdfLibsReady(){return !!(window.html2canvas&&window.jspdf&&window.jspdf.jsPDF)}
+function pdfJsReady(){return !!(window.jspdf&&window.jspdf.jsPDF)}
+/* بيحمّل سكربت من كذا مصدر بالترتيب لحد ما واحد ينجح — لو مصدر اتحظر أو وقع
+   (CDN محجوب في شبكة أو في بيئة المعاينة) المصدر اللي بعده بيكمّل،
+   فتصدير الـ PDF ما يقفش على خادم واحد */
+function loadScriptAny(urls,done){
+  var i=0;
+  (function next(){
+    if(i>=urls.length){done(false);return}
+    loadScriptAsync(urls[i++],function(ok){ if(ok)done(true); else next(); });
+  })();
+}
 function ensurePdfLibs(cb){
   if(pdfLibsReady()){cb(true);return}
   pdfLibWaiters.push(cb);
@@ -1992,8 +2216,16 @@ function ensurePdfLibs(cb){
       w.forEach(function(f){f(ready)});
     }
   }
-  loadScriptAsync("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",step);
-  loadScriptAsync("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",step);
+  loadScriptAny([
+    "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+    "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+    "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"
+  ],function(ok){ step(ok&&typeof window.html2canvas==="function"); });
+  loadScriptAny([
+    "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+    "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
+    "https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"
+  ],function(ok){ step(ok&&pdfJsReady()); });
 }
 
 /* ---------- GPS ---------- */
@@ -2583,7 +2815,92 @@ $("drawSave").addEventListener("click",function(){$("pathSave").click()});
 $("drawCancel").addEventListener("click",function(){$("pathCancel").click()});
 $("streetName").addEventListener("input",function(){if(currentLine&&currentPath.length)drawCurrentPath()});
 $("clearStreets").addEventListener("click",function(){savedStreets.forEach(function(s){if(s.line&&map&&s.line!==currentLine)map.removeLayer(s.line)});savedStreets=[];autoSavedStreet=null;if(currentLine&&map&&currentPath.length&&!map.hasLayer(currentLine))currentLine.addTo(map);refreshStreetList()});
-function download(name,content,type){var b=new Blob([content],{type:type});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+/* ---------- حفظ الملفات على الجهاز (كل التصدير بيعدي من هنا) ----------
+   المشكلة اللي كانت حاصلة: الحفظ القديم كان بيعمل رابط blob ويدوس عليه، وده بيشتغل
+   في المتصفح العادي بس — إنما جوه التطبيق المثبّت (WebView) الضغطة دي بتروح في الهوا:
+   الـ WebView مفيهوش مدير تنزيلات لروابط الـ blob ولا بيدعم خاصية download، فكان زر
+   التصدير «مش بيعمل أي حاجة» والملف ما بيتحفظش أصلاً رغم رسالة النجاح.
+   الحل: ترتيب محاولات من الأقوى للأضعف، وكل محاولة بتقول نتيجتها بصراحة:
+   ١) جوه التطبيق: الحفظ بإضافة ملفات كاباسيتر (Filesystem) في مجلد المستندات + مشاركة.
+   ٢) قائمة مشاركة النظام بالملف نفسه (Web Share) — شغالة في كروم وويب فيو حديثة كتير.
+   ٣) التنزيل العادي برابط blob — للمتصفحات اللي بتدعمه فعلاً (سطح المكتب وكروم).
+   ولو كل ده فشل جوه التطبيق بنقول للمستخدم بصراحة بدل رسالة نجاح كاذبة. */
+function blobToBase64(blob){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){var s=String(r.result||"");var i=s.indexOf(",");res(i>=0?s.slice(i+1):s)};
+    r.onerror=function(){rej(r.error||new Error("تعذّرت قراءة الملف"))};
+    r.readAsDataURL(blob);
+  });
+}
+function anchorDownload(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=filename;a.rel="noopener";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){a.remove();URL.revokeObjectURL(url)},4000);
+}
+function saveViaShareOrDownload(blob,filename){
+  var file=null;
+  try{ file=new File([blob],filename,{type:blob.type||"application/octet-stream",lastModified:Date.now()}); }catch(e){ file=null; }
+  if(file&&navigator.share&&navigator.canShare){
+    var can=false;
+    try{ can=navigator.canShare({files:[file]}); }catch(e){ can=false; }
+    if(can){
+      return navigator.share({files:[file],title:filename}).then(function(){ return "shared"; },function(err){
+        if(err&&err.name==="AbortError") return "cancelled";
+        if(window.Capacitor) return "failed";
+        try{ anchorDownload(blob,filename); return "downloaded"; }catch(e){ return "failed"; }
+      });
+    }
+  }
+  /* جوه التطبيق (WebView) تنزيل الـ blob مش بيحصل أصلاً — فشل صريح أصدق من نجاح وهمي */
+  if(window.Capacitor) return Promise.resolve("failed");
+  try{ anchorDownload(blob,filename); return Promise.resolve("downloaded"); }catch(e){ return Promise.resolve("failed"); }
+}
+/* بيحفظ أي ملف مولّد ويرجّع وعد بنتيجة الحفظ: "native" | "shared" | "downloaded" | "cancelled" | "failed" */
+function saveFileEverywhere(blob,filename){
+  var Cap=window.Capacitor;
+  if(Cap&&Cap.Plugins&&Cap.Plugins.Filesystem){
+    return blobToBase64(blob).then(function(b64){
+      return Cap.Plugins.Filesystem.writeFile({path:filename,data:b64,directory:"DOCUMENTS",recursive:true});
+    }).then(function(wr){
+      var uri=wr&&wr.uri?wr.uri:"";
+      if(uri&&Cap.Plugins.Share){
+        /* الملف اتحفظ خلاص — قائمة المشاركة هنا عشان يبعته لأي مكان لو حابب، وإلغاؤها مش فشل */
+        return Cap.Plugins.Share.share({title:filename,url:uri}).then(function(){ return "native"; },function(){ return "native"; });
+      }
+      return "native";
+    }).catch(function(){
+      return saveViaShareOrDownload(blob,filename);
+    });
+  }
+  return saveViaShareOrDownload(blob,filename);
+}
+function saveOutcomeText(how,filename){
+  if(how==="native") return "✔ اتحفظ «"+filename+"» على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات";
+  if(how==="shared") return "✔ اتبعت «"+filename+"» من قائمة المشاركة — لو اخترت «حفظ في الملفات» أو «التنزيلات» هتلاقيه محفوظ في جهازك";
+  if(how==="downloaded") return "✔ اتنزّل «"+filename+"» — هتلاقيه في مجلد التنزيلات (Downloads)";
+  if(how==="cancelled") return "اتلغى الحفظ من قائمة المشاركة — دوس زر التصدير تاني لما تكون جاهز";
+  if(window.Capacitor) return "⚠ الحفظ ما اشتغلش جوه التطبيق — نسخة التطبيق دي مش قادرة تحفظ الملفات مباشرة. لحد ما ينزل تحديث التطبيق، افتح نسخة الويب في متصفح كروم وصدّر من هناك وهينزّل الملف عادي";
+  return "⚠ الحفظ ما كمّلش — جرّب زر التصدير تاني، ولو فضلت المشكلة جرّب صيغة تصدير تانية";
+}
+/* بيعرض «جارٍ الحفظ» وبعدين نتيجة الحفظ الحقيقية + تفاصيل المحتوى اللي صدّره المستخدم */
+function reportSave(st,promise,filename,detail){
+  if(st) st.textContent="جارٍ حفظ «"+filename+"» على جهازك…";
+  promise.then(function(how){
+    if(!st) return;
+    if(how==="cancelled"||how==="failed"){ st.textContent=saveOutcomeText(how,filename); return; }
+    st.textContent=saveOutcomeText(how,filename)+(detail?" — "+detail:"");
+  },function(){
+    if(st) st.textContent=saveOutcomeText("failed",filename);
+  });
+}
+function download(name,content,type){
+  var b=(content instanceof Blob)?content:new Blob([content],{type:type});
+  return saveFileEverywhere(b,name);
+}
 /* ---------- قائمة التصدير النهائية: المسار كامل بنقاطه + النقاط المثبتة + أركان الأرض ----------
    كل صيغ التصدير (KMZ وKML وCSV وUTM وDXF) بتتبني من هنا بس، عشان المسار اليدوي الجاري
    ما يضيعش لو لسه ما اتداسش «إنهاء وحفظ»، ولو الحفظ التلقائي شغال بيتزامن غصباً مع المسار
@@ -2632,8 +2949,8 @@ $("exportKml").addEventListener("click",function(){
     if(gpsPts.length>=2){var ring=gpsPts.map(function(p){return p.lon+","+p.lat+",0"});if(gpsPts.length>=3)ring.push(ring[0]);k+="<Placemark><name>حدود الأرض</name><LineString><tessellate>1</tessellate><coordinates>"+ring.join(" ")+"</coordinates></LineString></Placemark>"}
     k+="</Folder>";
   }
-  k+="</Document></kml>";download("streets.kml",k,"application/vnd.google-earth.kml+xml");
-  $("pathStatus").textContent="اتصدّر ملف KML فيه المسارات كاملة ("+np+" نقطة مسار) و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض — افتحه في Google Earth";
+  k+="</Document></kml>";
+  reportSave($("pathStatus"),download("streets.kml",k,"application/vnd.google-earth.kml+xml"),"streets.kml","فيه المسارات كاملة ("+np+" نقطة مسار) و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض — افتحه في Google Earth");
 });
 $("exportCsv").addEventListener("click",function(){
   if(!exportHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي) أو ثبّت نقطة الأول";return}
@@ -2642,8 +2959,7 @@ $("exportCsv").addEventListener("click",function(){
   streets.forEach(function(s){s.pts.forEach(function(p,i){np++;csv+='"'+(s.current?"path (current)":"street")+'","'+s.name.replace(/"/g,'""')+'",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"})});
   pinnedPts.forEach(function(p,i){csv+='"pin","'+p.name.replace(/"/g,'""')+'",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"});
   gpsPts.forEach(function(p,i){csv+='"land corner","حدود الأرض",'+(i+1)+","+p.lat.toFixed(8)+","+p.lon.toFixed(8)+"\n"});
-  download("streets.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
-  $("pathStatus").textContent="اتصدّر ملف CSV فيه "+np+" نقطة مسار و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض";
+  reportSave($("pathStatus"),download("streets.csv","\uFEFF"+csv,"text/csv;charset=utf-8"),"streets.csv","فيه "+np+" نقطة مسار و"+pinnedPts.length+" نقطة مثبتة و"+gpsPts.length+" ركن أرض");
 });
 /* ---------- UTM coordinates + DXF (AutoCAD) export ---------- */
 function mapHasData(){return exportHasData()}
@@ -2668,8 +2984,7 @@ $("exportUtm").addEventListener("click",function(){
   c.streets.forEach(function(s){s.pts.forEach(function(p,i){pushRow(s.current?"street (current)":"street",s.name,i+1,p.lat,p.lon)})});
   pinnedPts.forEach(function(p,i){pushRow("pin",p.name,i+1,p.lat,p.lon)});
   gpsPts.forEach(function(p,i){pushRow("land corner","حدود الأرض",i+1,p.lat,p.lon)});
-  download("utm-coordinates.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8");
-  $("pathStatus").textContent="اتصدّر ملف إحداثيات UTM (منطقة "+zone+") — فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض بالشرقيات والشماليات بالمتر";
+  reportSave($("pathStatus"),download("utm-coordinates.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8"),"utm-coordinates.csv","إحداثيات UTM (منطقة "+zone+") — فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض بالشرقيات والشماليات بالمتر");
 });
 function dxfPair(code,val){return code+"\n"+val+"\n"}
 function dxfTextVal(s){return String(s==null?"":s).replace(/[\r\n]+/g," ").trim()}
@@ -2707,7 +3022,7 @@ function dxfToBytes(s){
 }
 function downloadDxf(name,content){
   var b=new Blob([dxfToBytes(content)],{type:"application/dxf"});
-  var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  return saveFileEverywhere(b,name);
 }
 /* Shared DXF header + tables: R12 (AC1009) declaring the Arabic code page
    ANSI_1256, so AutoCAD decodes the CP1256 name bytes back into Arabic.
@@ -2775,8 +3090,7 @@ function buildDXF(){
 $("exportDxf").addEventListener("click",function(){
   if(!mapHasData()){$("pathStatus").textContent="مفيش بيانات تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";return}
   var c=exportCounts();
-  downloadDxf("elderwy-survey-utm.dxf",buildDXF());
-  $("pathStatus").textContent="اتصدّر ملف DXF بإحداثيات UTM (منطقة "+mapUtmZone()+") فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتحه في AutoCAD وهتلاقي المسارات في طبقة STREETS والنقاط في PINS وحدود الأرض في LAND";
+  reportSave($("pathStatus"),downloadDxf("elderwy-survey-utm.dxf",buildDXF()),"elderwy-survey-utm.dxf","بإحداثيات UTM (منطقة "+mapUtmZone()+") فيه المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتحه في AutoCAD وهتلاقي المسارات في طبقة STREETS والنقاط في PINS وحدود الأرض في LAND");
 });
 /* ---------- Pinned points (placemarks) ---------- */
 var pinnedPts=[], pinMode=false, pinSeq=0;
@@ -3061,15 +3375,14 @@ function makeKmzBlob(kmlStr){
   end.setUint32(12,cdSize,true);end.setUint32(16,cdOffset,true);
   return new Blob([new Uint8Array(lh.buffer),nameBytes,data,new Uint8Array(ch.buffer),nameBytes,new Uint8Array(end.buffer)],{type:"application/vnd.google-earth.kmz"});
 }
-function downloadBlob(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+function downloadBlob(name,blob){return saveFileEverywhere(blob,name)}
 $("exportKmz").addEventListener("click",function(){
   if(!exportHasData()){
     $("pinStatus").textContent="مفيش حاجة تتصدّر لسه — ارسم مسار (يدوي أو بالمشي)، ثبّت نقطة، أو قِس حدود أرض الأول";
     return;
   }
   var c=exportCounts();
-  downloadBlob("lawhat-masaha.kmz",makeKmzBlob(buildKml()));
-  $("pinStatus").textContent="اتصدّرت لوحة KMZ بنجاح — فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة";
+  reportSave($("pinStatus"),downloadBlob("lawhat-masaha.kmz",makeKmzBlob(buildKml())),"lawhat-masaha.kmz","فيها المسارات كاملة ("+c.pathPts+" نقطة مسار) و"+c.pins+" نقطة مثبتة و"+c.land+" ركن أرض — افتح الملف في Google Earth وهتلاقي كل حاجة بأساميها في مجلدات منفصلة");
 });
 /* ---------- KMZ / KML import: add an existing project, then edit it in the field ---------- */
 function setImportStatus(msg,on){
@@ -3341,19 +3654,863 @@ $("stCalc").addEventListener("click",function(){
     +'</div>';
 });
 
-/* ---------- Slope ---------- */
-$("slCalc").addEventListener("click",function(){
-  var dist=num("slDist"),rise=num("slRise"),out=$("slOut");
-  if(dist===null||rise===null||dist===0){out.innerHTML='<p class="empty-note">أدخل المسافة الأفقية (غير صفر) وفرق المنسوب.</p>';return}
-  var pct=rise/dist*100, ang=Math.atan2(Math.abs(rise),dist)*180/Math.PI, slope=Math.sqrt(dist*dist+rise*rise);
-  var ratio=rise!==0?("١ : "+fmt(Math.abs(dist/rise),1)):"ميل صفري (أفقي)";
+/* ---------- Slope: intermediate levels between a start and an end level ---------- */
+var slLast=null;
+function slMsg(t){
+  var m=$("slMsg");
+  if(!m) return;
+  if(!t){ m.style.display="none"; m.textContent=""; return; }
+  m.style.display="block"; m.textContent=t;
+}
+function slParseText(id){
+  var t=$(id).value.trim();
+  if(!t) return [];
+  return t.split(/[\s,،;]+/).filter(function(x){return x.length}).map(function(x){return parseFloat(x)}).filter(function(v){return !isNaN(v)});
+}
+function slSyncMode(){
+  var m=$("slMode").value;
+  $("slSegWrap").style.display=m==="segments"?"":"none";
+  $("slChainWrap").style.display=m==="fromStart"?"":"none";
+  $("slFixedWrap").style.display=m==="fixed"?"":"none";
+}
+function slModeText(){
+  var m=$("slMode").value;
+  if(m==="segments") return "مسافات متتالية بين النقاط";
+  if(m==="fromStart") return "مسافات من نقطة البداية (محطات)";
+  return "مسافة ثابتة متكررة على الطول الكلي";
+}
+function slComputeData(){
+  var start=num("slStartLevel"), end=num("slEndLevel"), total=num("slTotalDist");
+  if(start===null) return {err:"اكتب منسوب نقطة البداية الأول."};
+  if(end===null) return {err:"اكتب منسوب نقطة النهاية."};
+  if(total===null||total<=0) return {err:"اكتب الطول الكلي بين نقطة البداية ونقطة النهاية (أكبر من صفر) — ده أول حاجة بتتحدد، وعلى أساسه بتتحسب كل المناسيب الوسطية."};
+  var mode=$("slMode").value, chains=[], i, cum, v;
+  if(mode==="segments"){
+    var segs=slParseText("slSegList").filter(function(x){return x>0});
+    if(!segs.length) return {err:"اكتب المسافات الوسطية المتتالية الأول — مثال: 20، 25، 20، 15."};
+    cum=0;
+    for(i=0;i<segs.length;i++){
+      cum+=segs[i];
+      if(cum>total+1e-9) return {err:"مجموع المسافات الوسطية ("+fmt(cum,3)+" م) أكبر من الطول الكلي بين البداية والنهاية ("+fmt(total,3)+" م) — راجع المسافات أو الطول الكلي."};
+      if(cum<total-1e-9) chains.push(cum);
+    }
+  } else if(mode==="fromStart"){
+    var raw=slParseText("slChainList");
+    if(!raw.length) return {err:"اكتب محطات النقاط الوسطية من نقطة البداية الأول — مثال: 20، 45، 65، 80."};
+    var seen={};
+    for(i=0;i<raw.length;i++){
+      v=raw[i];
+      if(v<=0||v>=total) return {err:"المحطة "+fmt(v,3)+" م بره الطول الكلي (لازم تبقى أكبر من صفر وأصغر من "+fmt(total,3)+" م) — راجعها."};
+      var key=Math.round(v*1000);
+      if(!seen[key]){ seen[key]=1; chains.push(v); }
+    }
+    chains.sort(function(a,b){return a-b});
+  } else {
+    var iv=num("slInterval");
+    if(iv===null||iv<=0) return {err:"اكتب المسافة الثابتة بين كل محطتين (أكبر من صفر)."};
+    if(iv>=total) return {err:"المسافة الثابتة ("+fmt(iv,3)+" م) لازم تبقى أصغر من الطول الكلي ("+fmt(total,3)+" م) عشان يبقى في محطات وسطية."};
+    for(v=iv; v<total-1e-9; v+=iv) chains.push(Math.round(v*1000)/1000);
+  }
+  if(!chains.length) return {err:"مفيش نقاط وسطية تتحسب — المسافات اللي كتبتها وصلت لنقطة النهاية على طول. قلّل مسافة أو زوّد الطول الكلي."};
+  var rise=end-start, frac=rise/total;
+  var rows=[], prev=0, all=[0].concat(chains).concat([total]);
+  for(i=0;i<all.length;i++){
+    var ch=all[i];
+    rows.push({
+      label: i===0?"البداية":(i===all.length-1?"النهاية":"نقطة "+i),
+      chain: ch,
+      seg: ch-prev,
+      level: start+frac*ch,
+      diff: frac*ch
+    });
+    prev=ch;
+  }
+  return {start:start,end:end,total:total,rise:rise,frac:frac,pct:frac*100,rows:rows,mode:mode,modeText:slModeText()};
+}
+function slDraw(data){
+  var cv=$("slCanvas");
+  if(!data||!data.rows.length){ cv.style.display="none"; return; }
+  cv.style.display="";
+  var ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  var rows=data.rows, maxCum=data.total||1;
+  var lo=Infinity, hi=-Infinity;
+  rows.forEach(function(r){ lo=Math.min(lo,r.level); hi=Math.max(hi,r.level); });
+  if(hi-lo<0.5){ hi+=0.25; lo-=0.25; } else { var pad=(hi-lo)*0.18; hi+=pad; lo-=pad; }
+  var padL=58, padR=18, padT=28, padB=38;
+  function X(c){ return padL+(c/maxCum)*(W-padL-padR); }
+  function Y(v2){ return padT+(hi-v2)/(hi-lo)*(H-padT-padB); }
+  ctx.font="600 10px 'IBM Plex Mono', monospace"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(var i=0;i<=4;i++){
+    var gv=lo+(hi-lo)*i/4, gy=Y(gv);
+    ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(W-padR,gy); ctx.stroke();
+    ctx.fillStyle="#9fb4a8"; ctx.fillText(gv.toFixed(3), padL-6, gy);
+  }
+  ctx.strokeStyle="#e09a2b"; ctx.lineWidth=2.5; ctx.beginPath();
+  rows.forEach(function(r,i2){ var x=X(r.chain), y=Y(r.level); if(i2===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  ctx.textAlign="center";
+  rows.forEach(function(r){
+    var x=X(r.chain), y=Y(r.level);
+    ctx.fillStyle="#ffd34d"; ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ffffff"; ctx.font="700 10px Cairo, sans-serif";
+    ctx.fillText(r.label, x, H-22);
+    ctx.font="600 9.5px 'IBM Plex Mono', monospace"; ctx.fillStyle="#ffcf7d";
+    ctx.fillText(r.level.toFixed(3), x, y-13);
+    ctx.fillStyle="#9fb4a8"; ctx.fillText(fmt(r.chain,1), x, H-9);
+  });
+  ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
+  ctx.fillText("البروفيل الطولي — المنسوب عند كل مسافة على الميل بين البداية والنهاية", W-padR, 13);
+}
+function slRender(){
+  var out=$("slOut"), data=slComputeData();
+  if(data.err){ slLast=null; out.innerHTML='<p class="empty-note">'+data.err+'</p>'; $("slCanvas").style.display="none"; slMsg(""); return null; }
+  slLast=data; slMsg("");
+  var dirTxt=data.rise>0?"صاعد (النهاية أعلى من البداية)":(data.rise<0?"هابط (النهاية أوطى من البداية)":"أفقي (البداية والنهاية على نفس المنسوب)");
+  var ratioTxt=data.rise!==0?("1 : "+fmt(Math.abs(data.total/data.rise),1)):"— (أفقي)";
+  var ang=Math.atan2(Math.abs(data.rise),data.total)*180/Math.PI;
+  var rowsHtml="";
+  data.rows.forEach(function(r,i){
+    var isEnd=(i===0||i===data.rows.length-1);
+    rowsHtml+='<tr'+(isEnd?' class="hl-row" style="font-weight:800"':'')+'><td class="num">'+(i+1)+'</td><td>'+r.label+'</td>'
+      +'<td class="num">'+fmt(r.chain,3)+'</td>'
+      +'<td class="num">'+(i===0?"—":fmt(r.seg,3))+'</td>'
+      +'<td class="num" style="font-weight:900">'+fmt(r.level,3)+'</td>'
+      +'<td class="num">'+(i===0?"—":((r.diff>=0?"+":"−")+" "+fmt(Math.abs(r.diff),3)))+'</td></tr>';
+  });
   out.innerHTML='<div class="results">'
-    +stat("نسبة الميل",fmt(pct,2),"%",true)
-    +'<div class="stat"><div class="k">الميل بصيغة (١ إلى كذا)</div><div class="v" style="font-size:1.05rem">'+ratio+'</div></div>'
-    +stat("زاوية الميل",fmt(ang,3),"°")
-    +stat("المسافة المائلة",fmt(slope,3),"متر")
-    +'</div>';
+    +stat("الطول الكلي بين البداية والنهاية",fmt(data.total,3),"متر",true)
+    +stat("فرق المنسوب (نهاية − بداية)",fmt(data.rise,3),"متر",true)
+    +stat("الميل",fmt(data.pct,4),"%")
+    +'<div class="stat"><div class="k">الميل بصيغة (١ إلى كذا)</div><div class="v" style="font-size:1.05rem">'+ratioTxt+'</div></div>'
+    +stat("زاوية الميل",fmt(ang,4),"°")
+    +'<div class="stat"><div class="k">الاتجاه</div><div class="v" style="font-size:1.02rem">'+dirTxt+'</div></div>'
+    +stat("عدد النقاط الوسطية",String(data.rows.length-2),"نقطة")
+    +'</div>'
+    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:560px"><thead><tr><th>#</th><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">المسافة من اللي قبلها (م)</th><th class="num">المنسوب (م)</th><th class="num">فرق المنسوب عن البداية (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+    +'<p class="formula">طريقة الحساب: منسوب أي نقطة = منسوب البداية + (منسوب النهاية − منسوب البداية) × (مسافتها من البداية ÷ الطول الكلي) = '+fmt(data.start,3)+' + ('+fmt(data.rise,3)+') × (المسافة ÷ '+fmt(data.total,3)+').</p>';
+  slDraw(data);
+  return data;
+}
+$("slMode").addEventListener("change",function(){ slSyncMode(); slLast=null; $("slOut").innerHTML=""; $("slCanvas").style.display="none"; });
+$("slCalc").addEventListener("click",function(){ slRender(); });
+$("slDemo").addEventListener("click",function(){
+  $("slStartLevel").value="50.000"; $("slEndLevel").value="48.500"; $("slTotalDist").value="100";
+  $("slMode").value="segments"; slSyncMode(); $("slSegList").value="20، 25، 20، 15";
+  slMsg("مثال جاهز: منسوب بداية 50.000 ومنسوب نهاية 48.500 على طول كلي ١٠٠ متر (ميل هابط −١٫٥٪) — النقاط الوسطية عند ٢٠ و٤٥ و٦٥ و٨٠ متر من البداية، ومناسيبها 49.700 و 49.325 و 49.025 و 48.800.");
+  slRender();
 });
+$("slReset").addEventListener("click",function(){
+  $("slStartLevel").value=""; $("slEndLevel").value=""; $("slTotalDist").value="";
+  $("slSegList").value=""; $("slChainList").value=""; $("slInterval").value="";
+  $("slMode").value="segments"; slSyncMode();
+  slLast=null; $("slOut").innerHTML=""; $("slCanvas").style.display="none"; slMsg("");
+});
+$("slPdf").addEventListener("click",function(){
+  var data=slLast||slRender();
+  if(!data){ slMsg("كمّل البيانات الأول (منسوب البداية والنهاية والطول الكلي والمسافات الوسطية) وبعدين صدّر الـ PDF."); return; }
+  var ratioTxt=data.rise!==0?("1 : "+fmt(Math.abs(data.total/data.rise),1)):"— (أفقي)";
+  var body='<h2>بيانات البداية والنهاية</h2><div class="kv">'
+    +kv("منسوب نقطة البداية (م)",fmt(data.start,3))
+    +kv("منسوب نقطة النهاية (م)",fmt(data.end,3))
+    +kv("الطول الكلي بين البداية والنهاية (م)",fmt(data.total,3))
+    +kv("فرق المنسوب نهاية − بداية (م)",fmt(data.rise,3))
+    +kv("الميل (%)",fmt(data.pct,4))
+    +kv("الميل بصيغة 1 : X",ratioTxt)
+    +kv("طريقة إدخال المسافات الوسطية",data.modeText)
+    +kv("عدد النقاط الوسطية",String(data.rows.length-2))
+    +'</div>'
+    +'<h2>جدول المناسيب عند كل مسافة</h2>'
+    +'<table><thead><tr><th>#</th><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">المسافة من اللي قبلها (م)</th><th class="num">المنسوب (م)</th><th class="num">فرق المنسوب عن البداية (م)</th></tr></thead><tbody>';
+  data.rows.forEach(function(r,i){
+    var isEnd=(i===0||i===data.rows.length-1);
+    body+='<tr'+(isEnd?' class="hl-row"':'')+'><td class="num">'+(i+1)+'</td><td>'+escH(r.label)+'</td><td class="num">'+fmt(r.chain,3)+'</td><td class="num">'+(i===0?"—":fmt(r.seg,3))+'</td><td class="num">'+fmt(r.level,3)+'</td><td class="num">'+(i===0?"—":((r.diff>=0?"+":"−")+" "+fmt(Math.abs(r.diff),3)))+'</td></tr>';
+  });
+  body+='</tbody></table>';
+  var cv=$("slCanvas");
+  if(cv&&cv.style.display!=="none"){
+    try{ body+='<h2>البروفيل الطولي</h2><img class="sh-img" alt="رسم البروفيل الطولي بين منسوب البداية والنهاية" src="'+cv.toDataURL("image/png")+'">'; }catch(e){}
+  }
+  body+='<p class="note">طريقة الحساب: منسوب أي نقطة وسيطة = منسوب البداية + (منسوب النهاية − منسوب البداية) × (مسافتها من البداية ÷ الطول الكلي بين البداية والنهاية). الميل منتظم ومستقيم بين النقطتين، فكل نقطة بتاخد نصيبها من فرق المنسوب على قد نسبتها من الطول الكلي.</p>';
+  openSheet("ورقة الميل والمناسيب الوسيطة بين بداية ونهاية", body, "elderwy-slope-intermediate-levels", "تطبيق المساحة الشامل — ورقة شغل ميل ومناسيب", "المناسيب والمسافات بالمتر — ما لم يُذكر غير ذلك.");
+});
+slSyncMode();
+
+/* ---------- Superelevation & longitudinal grade along a bay (road / bridge) ---------- */
+var seLast=null;
+var seMids=[];   /* saved intermediate points {e,n}, added one by one with the add-point editor */
+function seMidRenderList(){
+  var box=$("seMidList");
+  if(!box) return;
+  if(!seMids.length){
+    box.innerHTML='<p class="empty-note" style="margin:0">لسه مفيش نقاط وسيطة — الباكية هتتحسب خط مستقيم بين البداية والنهاية. دوس «+ إضافة نقطة» تحت لو المحور منحنى.</p>';
+    return;
+  }
+  var h='<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>اسم النقطة الوسيطة</th><th class="num">E</th><th class="num">N</th><th></th></tr></thead><tbody>';
+  seMids.forEach(function(m,ix){
+    h+='<tr><td>'+escH(m.name||("نقطة وسيطة "+(ix+1)))+'</td><td class="num">'+fmt(m.e,3)+'</td><td class="num">'+fmt(m.n,3)+'</td><td><button class="del-btn" type="button" data-semid-del="'+ix+'" aria-label="حذف النقطة الوسيطة '+(ix+1)+'">✕</button></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  box.innerHTML=h;
+  box.querySelectorAll("[data-semid-del]").forEach(function(b){
+    b.addEventListener("click",function(){
+      seMids.splice(parseInt(b.getAttribute("data-semid-del"),10),1);
+      seMidRenderList();
+      seLast=null; $("seOut").innerHTML=""; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none";
+    });
+  });
+}
+function seMidErrMsg(t){
+  var e=$("seMidErr");
+  if(!t){ e.style.display="none"; e.textContent=""; return; }
+  e.style.display="block"; e.textContent=t;
+}
+function seMidOpenEditor(){
+  $("seMidEditor").style.display="block";
+  $("seMidAdd").style.display="none";
+  seMidErrMsg("");
+  $("seMidName").focus();
+}
+function seMidCloseEditor(){
+  $("seMidEditor").style.display="none";
+  $("seMidAdd").style.display="";
+  $("seMidName").value=""; $("seMidE").value=""; $("seMidN").value="";
+  seMidErrMsg("");
+}
+function seMsg(t){
+  var m=$("seMsg");
+  if(!m) return;
+  if(!t){ m.style.display="none"; m.textContent=""; return; }
+  m.style.display="block"; m.textContent=t;
+}
+function seSyncMode(){
+  var m=$("seMode").value;
+  $("seSegWrap").style.display=m==="segments"?"":"none";
+  $("seChainWrap").style.display=m==="fromStart"?"":"none";
+  $("seFixedWrap").style.display=m==="fixed"?"":"none";
+}
+function seModeText(){
+  var m=$("seMode").value;
+  if(m==="segments") return "مسافات متتالية بين النقاط";
+  if(m==="fromStart") return "مسافات من نقطة البداية (محطات)";
+  return "مسافة ثابتة متكررة على طول الباكية";
+}
+function seSideText(){
+  var s=$("seSide").value;
+  if(s==="all") return "السنتر واليمين والشمال";
+  if(s==="cR") return "السنتر واليمين";
+  if(s==="cL") return "السنتر والشمال";
+  return "السنتر فقط";
+}
+function seCrossTxt(v){ return (v>0?"+":(v<0?"−":""))+fmt(Math.abs(v),2); }
+function seComputeData(){
+  var e1=num("seE1"), n1=num("seN1"), lvl1=num("seLvl1"), crossR1=num("seCrossR1"), crossL1=num("seCrossL1");
+  var e2=num("seE2"), n2=num("seN2"), lvl2=num("seLvl2"), crossR2=num("seCrossR2"), crossL2=num("seCrossL2");
+  var name1=($("seName1").value||"").trim()||"البداية";
+  var name2=($("seName2").value||"").trim()||"النهاية";
+  if(e1===null||n1===null) return {err:"اكتب إحداثيات نقطة بداية الباكية (E و N) الأول."};
+  if(lvl1===null) return {err:"اكتب منسوب السنتر عند نقطة البداية."};
+  if(crossR1===null) return {err:"اكتب الميل العرضي يمين عند نقطة البداية بالنسبة المئوية (ممكن يكون صفر أو سالب)."};
+  if(crossL1===null) return {err:"اكتب الميل العرضي شمال عند نقطة البداية بالنسبة المئوية (ممكن يكون صفر أو سالب وممكن يختلف عن اليمين)."};
+  if(e2===null||n2===null) return {err:"اكتب إحداثيات نقطة نهاية الباكية (E و N)."};
+  if(lvl2===null) return {err:"اكتب منسوب السنتر عند نقطة النهاية."};
+  if(crossR2===null) return {err:"اكتب الميل العرضي يمين عند نقطة النهاية بالنسبة المئوية (ممكن يكون صفر أو سالب)."};
+  if(crossL2===null) return {err:"اكتب الميل العرضي شمال عند نقطة النهاية بالنسبة المئوية (ممكن يكون صفر أو سالب وممكن يختلف عن اليمين)."};
+  var dE=e2-e1, dN=n2-n1, L=Math.sqrt(dE*dE+dN*dN);
+  if(!(L>0)) return {err:"نقطة البداية ونقطة النهاية في نفس المكان — طول الباكية صفر. راجع الإحداثيات."};
+  var chordLen=L;
+  /* --- intermediate points: decide straight line vs circular curve, find circle center --- */
+  var mids=seMids.map(function(m){ return {e:m.e,n:m.n,name:(m.name||"").trim()}; }), mi;
+  for(mi=0;mi<mids.length;mi++){
+    if(Math.hypot(mids[mi].e-e1,mids[mi].n-n1)<0.001||Math.hypot(mids[mi].e-e2,mids[mi].n-n2)<0.001)
+      return {err:"النقطة الوسيطة رقم "+(mi+1)+" واقعة على نقطة البداية أو النهاية نفسها — امسحها من قايمة النقاط الوسيطة وحط نقطة بينهم واقعة على المحور."};
+  }
+  var shape="straight", center=null, radius=null, centerSide=null, recSign=0, maxDev=0, maxResid=0, sweepSign=1, a1=0;
+  var ux=dE/chordLen, uy=dN/chordLen;
+  mids.forEach(function(m){
+    var vx=m.e-e1, vy=m.n-n1;
+    m.chain=vx*ux+vy*uy;              /* distance of the projection along the chord */
+    m.dev=ux*vy-uy*vx;                /* signed perpendicular distance from the chord: + = left of travel direction */
+    if(Math.abs(m.dev)>Math.abs(maxDev)) maxDev=m.dev;
+  });
+  function sePosAt(s){
+    if(shape==="curve"){
+      var a=a1+sweepSign*(s/radius);
+      return {e:center.e+radius*Math.cos(a), n:center.n+radius*Math.sin(a)};
+    }
+    var t=s/chordLen;
+    return {e:e1+dE*t, n:n1+dN*t};
+  }
+  /* Unit vector to the RIGHT of the travel direction at distance s — the offset
+     points sit on the line through the center point in this direction, which is
+     perpendicular (right angle, 90°) to the axis: on a straight line it is the
+     perpendicular to the line, on a curve it is perpendicular to the tangent and
+     passes through the circle center. */
+  function seRightAt(s){
+    if(shape==="curve"){
+      var a=a1+sweepSign*(s/radius);
+      var tx=sweepSign*(-Math.sin(a)), ty=sweepSign*(Math.cos(a));
+      return {e:ty, n:-tx};
+    }
+    return {e:uy, n:-ux};
+  }
+  function seTanAt(s){
+    if(shape==="curve"){
+      var a=a1+sweepSign*(s/radius);
+      return {e:sweepSign*(-Math.sin(a)), n:sweepSign*(Math.cos(a))};
+    }
+    return {e:ux, n:uy};
+  }
+  if(mids.length&&Math.abs(maxDev)>0.02){
+    var M=null;
+    mids.forEach(function(m){ if(!M||Math.abs(m.dev)>Math.abs(M.dev)) M=m; });
+    var oppSign=mids.some(function(m){ return Math.abs(m.dev)>0.02&&(m.dev>0)!==(M.dev>0); });
+    if(oppSign) return {err:"النقاط الوسيطة مش على منحنى دائري واحد: في نقطة منحرفة عن الخط المستقيم يمين ونقطة منحرفة شمال (منحنى مركّب أو على شكل S) — الأداة دي بتحسب منحنى دائري واحد بس. راجع النقاط الوسيطة."};
+    var Dd=2*(e1*(M.n-n2)+M.e*(n2-n1)+e2*(n1-M.n));
+    if(Math.abs(Dd)<1e-9) return {err:"النقاط الوسيطة مع البداية والنهاية على خط مستقيم — مفيش دائرة تتحدد منهم."};
+    var sq1=e1*e1+n1*n1, sqM=M.e*M.e+M.n*M.n, sq2=e2*e2+n2*n2;
+    var cE=(sq1*(M.n-n2)+sqM*(n2-n1)+sq2*(n1-M.n))/Dd;
+    var cN=(sq1*(e2-M.e)+sqM*(e1-e2)+sq2*(M.e-e1))/Dd;
+    center={e:cE,n:cN};
+    radius=Math.hypot(e1-cE,n1-cN);
+    shape="curve";
+    centerSide=(M.dev>0)?"right":"left";   /* the arc bulges toward the mid point, so the center is on the opposite side */
+    recSign=(centerSide==="left")?1:-1;
+    a1=Math.atan2(n1-cN,e1-cE);
+    var zc=(e1-cE)*(M.n-cN)-(n1-cN)*(M.e-cE);
+    sweepSign=zc>=0?1:-1;
+    var angFromStart=function(a){
+      var d=a-a1, k;
+      if(sweepSign>0){ k=Math.floor(d/(2*Math.PI)); d-=k*2*Math.PI; return d; }
+      k=Math.ceil(d/(2*Math.PI)); d-=k*2*Math.PI; return -d;
+    };
+    var sweep=angFromStart(Math.atan2(n2-cN,e2-cE));
+    if(!(sweep>1e-9)||sweep>=2*Math.PI-1e-9) return {err:"النقطة الوسيطة مش واقعة على قوس واحد بين البداية والنهاية — راجع إحداثيات النقاط الوسيطة."};
+    L=radius*sweep;
+    var outArc=false;
+    mids.forEach(function(m){
+      m.chain=radius*angFromStart(Math.atan2(m.n-cN,m.e-cE));
+      m.resid=Math.abs(Math.hypot(m.e-cE,m.n-cN)-radius);
+      if(m.resid>maxResid) maxResid=m.resid;
+      if(m.chain<=0.001||m.chain>=L-0.001) outArc=true;
+    });
+    if(outArc) return {err:"في نقطة وسيطة بره قوس المنحنى بين البداية والنهاية — راجع إحداثيات النقاط الوسيطة."};
+  } else {
+    for(mi=0;mi<mids.length;mi++){
+      if(mids[mi].chain<=0.001||mids[mi].chain>=chordLen-0.001)
+        return {err:"النقطة الوسيطة رقم "+(mi+1)+" بره مدى الباكية (إسقاطها على خط البداية–النهاية واقع بره الطرفين) — راجع إحداثياتها."};
+    }
+  }
+  var side=$("seSide").value;
+  var wantR=(side==="all"||side==="cR"), wantL=(side==="all"||side==="cL");
+  var offR=num("seOffR"), offL=num("seOffL");
+  if(wantR&&(offR===null||offR<=0)) return {err:"اكتب أوفست اليمين (المسافة من السنتر لحافة اليمين بالمتر — أكبر من صفر) عشان يتحسب منسوب اليمين."};
+  if(wantL&&(offL===null||offL<=0)) return {err:"اكتب أوفست الشمال (المسافة من السنتر لحافة الشمال بالمتر — أكبر من صفر) عشان يتحسب منسوب الشمال."};
+  if(!wantR) offR=0;
+  if(!wantL) offL=0;
+  var mode=$("seMode").value, chains=[], i, cum, v;
+  if(mode==="segments"){
+    var segs=slParseText("seSegList").filter(function(x){return x>0});
+    if(!segs.length) return {err:"اكتب المسافات الوسطية المتتالية الأول — مثال: 10، 10، 10، 10."};
+    cum=0;
+    for(i=0;i<segs.length;i++){
+      cum+=segs[i];
+      if(cum>L+1e-9) return {err:"مجموع المسافات الوسطية ("+fmt(cum,3)+" م) أكبر من طول الباكية على المحور ("+fmt(L,3)+" م) — راجع المسافات أو الإحداثيات."};
+      if(cum<L-1e-9) chains.push(cum);
+    }
+  } else if(mode==="fromStart"){
+    var raw=slParseText("seChainList");
+    if(!raw.length) return {err:"اكتب محطات النقاط الوسطية من نقطة البداية الأول — مثال: 10، 20، 30، 40."};
+    var seen={};
+    for(i=0;i<raw.length;i++){
+      v=raw[i];
+      if(v<=0||v>=L) return {err:"المحطة "+fmt(v,3)+" م بره طول الباكية (لازم تبقى أكبر من صفر وأصغر من "+fmt(L,3)+" م) — راجعها."};
+      var key=Math.round(v*1000);
+      if(!seen[key]){ seen[key]=1; chains.push(v); }
+    }
+    chains.sort(function(a,b){return a-b});
+  } else {
+    var iv=num("seInterval");
+    if(iv===null||iv<=0) return {err:"اكتب المسافة الثابتة بين كل محطتين (أكبر من صفر)."};
+    if(iv>=L) return {err:"المسافة الثابتة ("+fmt(iv,3)+" م) لازم تبقى أصغر من طول الباكية ("+fmt(L,3)+" م) عشان يبقى في محطات وسطية."};
+    for(v=iv; v<L-1e-9; v+=iv) chains.push(Math.round(v*1000)/1000);
+  }
+  if(!chains.length&&!mids.length) return {err:"مفيش نقاط وسطية تتحسب — المسافات اللي كتبتها وصلت لنقطة النهاية على طول. قلّل مسافة أو راجع الإحداثيات."};
+  var az=Math.atan2(dE,dN)*180/Math.PI; if(az<0) az+=360;
+  var rise=lvl2-lvl1, grade=rise/L;
+  var entries=[{chain:0,label:name1,e:e1,n:n1}];
+  mids.forEach(function(m,ix){ entries.push({chain:m.chain,label:m.name||("نقطة وسيطة "+(ix+1)),e:m.e,n:m.n}); });
+  chains.forEach(function(s){
+    var dup=entries.some(function(en){ return Math.abs(en.chain-s)<0.0015; });
+    if(!dup){ var p=sePosAt(s); entries.push({chain:s,label:"",e:p.e,n:p.n}); }
+  });
+  entries.push({chain:L,label:name2,e:e2,n:n2});
+  entries.sort(function(a,b){return a.chain-b.chain});
+  var stn=0;
+  entries.forEach(function(en){ if(!en.label){ stn++; en.label="نقطة "+stn; } });
+  var rows=entries.map(function(en){
+    var t=en.chain/L, lc=lvl1+rise*t;
+    /* Right and left cross slopes are entered and graduated separately — each side
+       can vary on its own: level of a side = center level + (its own slope% x its offset),
+       positive slope = that side higher than the center, negative = lower. */
+    var crossR=crossR1+(crossR2-crossR1)*t, crossL=crossL1+(crossL2-crossL1)*t;
+    /* Offset point coordinates: on the line perpendicular to the axis at this station
+       (right angle 90°) — right vector seRightAt, left is its opposite. */
+    var rv=seRightAt(en.chain);
+    return {
+      label: en.label,
+      chain: en.chain,
+      E: en.e,
+      N: en.n,
+      crossR: crossR,
+      crossL: crossL,
+      lvlC: lc,
+      lvlR: wantR? lc+crossR/100*offR : null,
+      lvlL: wantL? lc+crossL/100*offL : null,
+      ER: wantR? en.e+rv.e*offR : null,
+      NR: wantR? en.n+rv.n*offR : null,
+      EL: wantL? en.e-rv.e*offL : null,
+      NL: wantL? en.n-rv.n*offL : null,
+      rvE: rv.e, rvN: rv.n
+    };
+  });
+  /* Flat output points list: one point per side per station — center, right and
+     left (when requested) — each with its own name, coordinates and level. */
+  var points=[];
+  rows.forEach(function(r){
+    points.push({label:r.label+" — سنتر",station:r.label,side:"سنتر",chain:r.chain,E:r.E,N:r.N,lvl:r.lvlC,cross:null});
+    if(wantR) points.push({label:r.label+" — يمين",station:r.label,side:"يمين",chain:r.chain,E:r.ER,N:r.NR,lvl:r.lvlR,cross:r.crossR});
+    if(wantL) points.push({label:r.label+" — شمال",station:r.label,side:"شمال",chain:r.chain,E:r.EL,N:r.NL,lvl:r.lvlL,cross:r.crossL});
+  });
+  return {name1:name1,name2:name2,e1:e1,n1:n1,lvl1:lvl1,crossR1:crossR1,crossL1:crossL1,e2:e2,n2:n2,lvl2:lvl2,crossR2:crossR2,crossL2:crossL2,
+    dE:dE,dN:dN,L:L,chordLen:chordLen,az:az,rise:rise,grade:grade,gradePct:grade*100,
+    shape:shape,mids:mids,center:center,radius:radius,centerSide:centerSide,recSign:recSign,maxDev:maxDev,maxResid:maxResid,posAt:sePosAt,rightAt:seRightAt,tanAt:seTanAt,
+    offR:offR,offL:offL,wantR:wantR,wantL:wantL,side:side,rows:rows,points:points,mode:mode,modeText:seModeText(),sideText:seSideText()};
+}
+function seDrawProfile(data){
+  var cv=$("seCanvas");
+  if(!data||!data.rows.length){ cv.style.display="none"; return; }
+  cv.style.display="";
+  var ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  var rows=data.rows, maxCum=data.L||1;
+  var lo=Infinity, hi=-Infinity;
+  rows.forEach(function(r){
+    lo=Math.min(lo,r.lvlC); hi=Math.max(hi,r.lvlC);
+    if(r.lvlR!==null){ lo=Math.min(lo,r.lvlR); hi=Math.max(hi,r.lvlR); }
+    if(r.lvlL!==null){ lo=Math.min(lo,r.lvlL); hi=Math.max(hi,r.lvlL); }
+  });
+  if(hi-lo<0.5){ hi+=0.25; lo-=0.25; } else { var pad=(hi-lo)*0.18; hi+=pad; lo-=pad; }
+  var padL=58, padR=18, padT=44, padB=56;
+  function X(c){ return padL+(c/maxCum)*(W-padL-padR); }
+  function Y(v2){ return padT+(hi-v2)/(hi-lo)*(H-padT-padB); }
+  ctx.font="600 10px 'IBM Plex Mono', monospace"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(var i=0;i<=4;i++){
+    var gv=lo+(hi-lo)*i/4, gy=Y(gv);
+    ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(W-padR,gy); ctx.stroke();
+    ctx.fillStyle="#9fb4a8"; ctx.fillText(gv.toFixed(3), padL-6, gy);
+  }
+  /* vertical division lines at every station, down to the distance strip */
+  ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.setLineDash([3,5]); ctx.lineWidth=1;
+  rows.forEach(function(r){
+    var x=X(r.chain);
+    ctx.beginPath(); ctx.moveTo(x,padT-4); ctx.lineTo(x,H-padB+16); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  function drawLine(key,color){
+    ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.beginPath();
+    rows.forEach(function(r,i2){ if(r[key]===null) return; var x=X(r.chain), y=Y(r[key]); if(i2===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+    rows.forEach(function(r){ if(r[key]===null) return; ctx.fillStyle=color; ctx.beginPath(); ctx.arc(X(r.chain),Y(r[key]),3.5,0,Math.PI*2); ctx.fill(); });
+  }
+  if(data.wantL) drawLine("lvlL","#38bdf8");
+  if(data.wantR) drawLine("lvlR","#4ade80");
+  drawLine("lvlC","#e09a2b");
+  ctx.textAlign="center";
+  rows.forEach(function(r){
+    var x=X(r.chain);
+    ctx.fillStyle="#ffffff"; ctx.font="700 10px Cairo, sans-serif";
+    ctx.fillText(r.label, x, H-38);
+    ctx.fillStyle="#ffcf7d"; ctx.font="600 9.5px 'IBM Plex Mono', monospace";
+    ctx.fillText(r.lvlC.toFixed(3), x, Y(r.lvlC)-13);
+    ctx.fillStyle="#9fb4a8"; ctx.fillText(fmt(r.chain,1), x, H-25);
+  });
+  /* distance of every division written between its two stations */
+  ctx.fillStyle="#7dd3fc"; ctx.font="700 10px Cairo, sans-serif";
+  for(var di=1; di<rows.length; di++){
+    var seg=rows[di].chain-rows[di-1].chain;
+    if(seg<=0) continue;
+    var mx=(X(rows[di-1].chain)+X(rows[di].chain))/2;
+    if(X(rows[di].chain)-X(rows[di-1].chain)<30) continue;
+    ctx.fillText("المسافة "+fmt(seg,2)+" م", mx, H-9);
+  }
+  ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
+  ctx.fillText("البروفيل الطولي للباكية — مناسيب السنتر واليمين والشمال على الميل الطولي", W-padR, 13);
+  ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="left";
+  var lx=padL;
+  function legend(color,txt){ ctx.fillStyle=color; ctx.fillText("● "+txt, lx, 30); lx+=ctx.measureText("● "+txt).width+16; }
+  legend("#e09a2b","السنتر");
+  if(data.wantR) legend("#4ade80","اليمين");
+  if(data.wantL) legend("#38bdf8","الشمال");
+}
+function seDrawCross(data){
+  var cv=$("seXCanvas");
+  if(!data||!data.rows.length){ cv.style.display="none"; return; }
+  cv.style.display="";
+  var ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  var first=data.rows[0], last=data.rows[data.rows.length-1];
+  var maxOff=Math.max(data.offR||0, data.offL||0, 1);
+  var lo=Infinity, hi=-Infinity;
+  [first,last].forEach(function(r){
+    lo=Math.min(lo,r.lvlC); hi=Math.max(hi,r.lvlC);
+    if(r.lvlR!==null){ lo=Math.min(lo,r.lvlR); hi=Math.max(hi,r.lvlR); }
+    if(r.lvlL!==null){ lo=Math.min(lo,r.lvlL); hi=Math.max(hi,r.lvlL); }
+  });
+  if(hi-lo<0.4){ var mid=(hi+lo)/2; hi=mid+0.2; lo=mid-0.2; } else { var pd=(hi-lo)*0.3; hi+=pd; lo-=pd; }
+  var padL=64, padR=64, padT=46, padB=34;
+  function X(x){ return padL+((x+maxOff)/(2*maxOff))*(W-padL-padR); }
+  function Y(v2){ return padT+(hi-v2)/(hi-lo)*(H-padT-padB); }
+  ctx.font="600 10px 'IBM Plex Mono', monospace"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(var i=0;i<=3;i++){
+    var gv=lo+(hi-lo)*i/3, gy=Y(gv);
+    ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(W-padR,gy); ctx.stroke();
+    ctx.fillStyle="#9fb4a8"; ctx.fillText(gv.toFixed(3), padL-6, gy);
+  }
+  ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(X(0),padT-6); ctx.lineTo(X(0),H-padB+8); ctx.stroke(); ctx.setLineDash([]);
+  function drawSection(r,color){
+    var pts=[];
+    if(r.lvlL!==null) pts.push({x:-data.offL, v:r.lvlL});
+    pts.push({x:0, v:r.lvlC});
+    if(r.lvlR!==null) pts.push({x:data.offR, v:r.lvlR});
+    ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.beginPath();
+    pts.forEach(function(p,i2){ var x=X(p.x), y=Y(p.v); if(i2===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+    pts.forEach(function(p){
+      var x=X(p.x), y=Y(p.v);
+      ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#ffffff"; ctx.font="600 9.5px 'IBM Plex Mono', monospace"; ctx.textAlign="center";
+      ctx.fillText(p.v.toFixed(3), x, y-13);
+    });
+  }
+  drawSection(first,"#e09a2b");
+  drawSection(last,"#38bdf8");
+  /* slope of each side written on its own segment (start section) */
+  ctx.font="700 10px Cairo, sans-serif"; ctx.textAlign="center";
+  if(data.wantR){ ctx.fillStyle="#ffd9a0"; ctx.fillText("ميل اليمين "+seCrossTxt(first.crossR)+"%", (X(0)+X(data.offR))/2, Y(first.lvlC)-24); }
+  if(data.wantL){ ctx.fillStyle="#ffd9a0"; ctx.fillText("ميل الشمال "+seCrossTxt(first.crossL)+"%", (X(0)+X(-data.offL))/2, Y(first.lvlC)-24); }
+  if(data.wantR){ ctx.fillStyle="#bae6fd"; ctx.fillText("ميل اليمين "+seCrossTxt(last.crossR)+"%", (X(0)+X(data.offR))/2, Y(last.lvlC)+22); }
+  if(data.wantL){ ctx.fillStyle="#bae6fd"; ctx.fillText("ميل الشمال "+seCrossTxt(last.crossL)+"%", (X(0)+X(-data.offL))/2, Y(last.lvlC)+22); }
+  ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
+  ctx.fillText("المقطع العرضي عند بداية الباكية ونهايتها — دوران السوبر إليفيشن", W-padR, 13);
+  ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="left";
+  ctx.fillStyle="#e09a2b"; ctx.fillText("● مقطع البداية — يمين "+seCrossTxt(data.crossR1)+"% / شمال "+seCrossTxt(data.crossL1)+"%", padL, 30);
+  ctx.fillStyle="#38bdf8"; ctx.fillText("● مقطع النهاية — يمين "+seCrossTxt(data.crossR2)+"% / شمال "+seCrossTxt(data.crossL2)+"%", padL+330, 30);
+  /* offset distances written under the section: left offset | center | right offset */
+  var dimY=H-24;
+  ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(X(-maxOff),dimY); ctx.lineTo(X(maxOff),dimY); ctx.stroke();
+  [-(data.offL||0),0,(data.offR||0)].forEach(function(xx){ ctx.beginPath(); ctx.moveTo(X(xx),dimY-5); ctx.lineTo(X(xx),dimY+5); ctx.stroke(); });
+  ctx.fillStyle="#9fb4a8"; ctx.font="700 10px Cairo, sans-serif"; ctx.textAlign="center";
+  if(data.wantL) ctx.fillText("الشمال — أوفست "+fmt(data.offL,2)+" م", X(-data.offL), H-10);
+  ctx.fillText("السنتر", X(0), H-10);
+  if(data.wantR) ctx.fillText("اليمين — أوفست "+fmt(data.offR,2)+" م", X(data.offR), H-10);
+}
+function seDrawPlan(data){
+  var cv=$("sePlanCanvas");
+  if(!data||!data.rows.length){ cv.style.display="none"; return; }
+  cv.style.display="";
+  var ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  var path=[], i;
+  if(data.shape==="curve"){ for(i=0;i<=72;i++){ path.push(data.posAt(data.L*i/72)); } }
+  else { path=[{e:data.e1,n:data.n1},{e:data.e2,n:data.n2}]; }
+  var minE=Infinity,maxE=-Infinity,minN=Infinity,maxN=-Infinity;
+  function ext(p){ if(p.e<minE)minE=p.e; if(p.e>maxE)maxE=p.e; if(p.n<minN)minN=p.n; if(p.n>maxN)maxN=p.n; }
+  path.forEach(ext); data.mids.forEach(ext); ext({e:data.e1,n:data.n1}); ext({e:data.e2,n:data.n2});
+  data.rows.forEach(function(r){
+    ext({e:r.E,n:r.N});
+    if(r.ER!==null) ext({e:r.ER,n:r.NR});
+    if(r.EL!==null) ext({e:r.EL,n:r.NL});
+  });
+  var spanE=Math.max(maxE-minE,1), spanN=Math.max(maxN-minN,1);
+  var cEx=(minE+maxE)/2, cNy=(minN+maxN)/2;
+  var padT=54, padB=32, padS=34;
+  var sc=Math.min((W-2*padS)/spanE,(H-padT-padB)/spanN);
+  function X(e){ return W/2+(e-cEx)*sc; }
+  function Y(n){ return padT+(H-padT-padB)/2-(n-cNy)*sc; }
+  function nearView(e,n,m){ var x=X(e),y=Y(n); return x>-m&&x<W+m&&y>-m&&y<H+m; }
+  if(data.shape==="curve"){
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.setLineDash([6,6]); ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(X(data.e1),Y(data.n1)); ctx.lineTo(X(data.e2),Y(data.n2)); ctx.stroke(); ctx.setLineDash([]);
+    if(nearView(data.center.e,data.center.n,60)){
+      ctx.strokeStyle="rgba(56,189,248,.38)"; ctx.setLineDash([4,7]); ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(X(data.center.e),Y(data.center.n),data.radius*sc,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle="rgba(56,189,248,.55)"; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(X(data.center.e),Y(data.center.n)); ctx.lineTo(X(data.e1),Y(data.n1)); ctx.stroke();
+    }
+  }
+  /* carriageway edges through the right / left offset points */
+  function edgeLine(kE,kN,color){
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
+    var started=false;
+    data.rows.forEach(function(r){ if(r[kE]===null) return; var x=X(r[kE]), y=Y(r[kN]); if(!started){ ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y); });
+    ctx.stroke();
+  }
+  if(data.wantR) edgeLine("ER","NR","#4ade80");
+  if(data.wantL) edgeLine("EL","NL","#38bdf8");
+  ctx.strokeStyle="#e09a2b"; ctx.lineWidth=3; ctx.beginPath();
+  path.forEach(function(p,i2){ var x=X(p.e),y=Y(p.n); if(i2===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  if(data.shape==="curve"){
+    if(nearView(data.center.e,data.center.n,60)){
+      var cxp=X(data.center.e), cyp=Y(data.center.n);
+      ctx.strokeStyle="#e879f9"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(cxp-8,cyp); ctx.lineTo(cxp+8,cyp); ctx.moveTo(cxp,cyp-8); ctx.lineTo(cxp,cyp+8); ctx.stroke();
+      ctx.fillStyle="#e879f9"; ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="center";
+      ctx.fillText("سنتر الدائرة",cxp,cyp-14);
+    } else {
+      var midP=data.posAt(data.L/2);
+      var dx=data.center.e-midP.e, dyn=data.center.n-midP.n, dl=Math.hypot(dx,dyn)||1;
+      var ex=midP.e+dx/dl*spanE*0.42, ey=midP.n+dyn/dl*spanN*0.42;
+      ctx.strokeStyle="rgba(232,121,249,.65)"; ctx.setLineDash([5,5]); ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(X(midP.e),Y(midP.n)); ctx.lineTo(X(ex),Y(ey)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle="#e879f9"; ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="center";
+      ctx.fillText("سنتر الدائرة في الاتجاه ده — نصف القطر "+fmt(data.radius,1)+" م",X(ex),Y(ey)-10);
+    }
+  }
+  /* right-angle marker: small square between the axis direction and the
+     perpendicular offset line at a station — proves the 90° angle on the drawing */
+  function rightAngle(cx,cy,axX,axY,pxX,pxY){
+    var ux=axX-cx, uy=axY-cy, ul=Math.hypot(ux,uy)||1; ux/=ul; uy/=ul;
+    var vx=pxX-cx, vy=pxY-cy, vl=Math.hypot(vx,vy)||1; vx/=vl; vy/=vl;
+    var s=11;
+    ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.7;
+    ctx.beginPath();
+    ctx.moveTo(cx+ux*s, cy+uy*s);
+    ctx.lineTo(cx+ux*s+vx*s, cy+uy*s+vy*s);
+    ctx.lineTo(cx+vx*s, cy+vy*s);
+    ctx.stroke();
+  }
+  /* perpendicular offset line + right-angle mark + station dot at every station */
+  data.rows.forEach(function(r){
+    var cx=X(r.E), cy=Y(r.N);
+    var tan=data.tanAt(r.chain);
+    var axX=cx+tan.e*40, axY=cy-tan.n*40;
+    if(data.wantR||data.wantL){
+      var x1=data.wantL?X(r.EL):cx, y1=data.wantL?Y(r.NL):cy;
+      var x2=data.wantR?X(r.ER):cx, y2=data.wantR?Y(r.NR):cy;
+      ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      if(data.wantR){ ctx.fillStyle="#4ade80"; ctx.beginPath(); ctx.arc(X(r.ER),Y(r.NR),3.5,0,Math.PI*2); ctx.fill(); }
+      if(data.wantL){ ctx.fillStyle="#38bdf8"; ctx.beginPath(); ctx.arc(X(r.EL),Y(r.NL),3.5,0,Math.PI*2); ctx.fill(); }
+      var px=data.wantR?X(r.ER):X(r.EL), py=data.wantR?Y(r.NR):Y(r.NL);
+      rightAngle(cx,cy,axX,axY,px,py);
+    }
+    ctx.fillStyle="#e09a2b"; ctx.beginPath(); ctx.arc(cx,cy,4.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#1e1e1e"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle="#ffffff"; ctx.font="700 10px Cairo, sans-serif"; ctx.textAlign="center";
+    ctx.fillText(r.label+" — "+fmt(r.chain,1)+" م", cx, cy-11);
+  });
+  /* distance of every division written midway between its two stations */
+  ctx.fillStyle="#7dd3fc"; ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="center";
+  for(var di=1; di<data.rows.length; di++){
+    var r0=data.rows[di-1], r1=data.rows[di], seg=r1.chain-r0.chain;
+    if(seg<=0) continue;
+    var rv=data.rightAt((r0.chain+r1.chain)/2);
+    var svx=rv.e, svy=-rv.n, sl2=Math.hypot(svx,svy)||1;
+    var mx=(X(r0.E)+X(r1.E))/2+svx/sl2*17, my=(Y(r0.N)+Y(r1.N))/2+svy/sl2*17;
+    ctx.fillText(fmt(seg,2)+" م", mx, my);
+  }
+  /* offset distances written on the perpendicular at the first station */
+  var f=data.rows[0];
+  ctx.font="700 10px Cairo, sans-serif";
+  if(data.wantR){ ctx.fillStyle="#4ade80"; ctx.fillText("يمين "+fmt(data.offR,2)+" م", (X(f.E)+X(f.ER))/2, (Y(f.N)+Y(f.NR))/2+14); }
+  if(data.wantL){ ctx.fillStyle="#38bdf8"; ctx.fillText("شمال "+fmt(data.offL,2)+" م", (X(f.E)+X(f.EL))/2, (Y(f.N)+Y(f.NL))/2+14); }
+  ctx.strokeStyle="#9fb4a8"; ctx.fillStyle="#9fb4a8"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(W-26,H-46); ctx.lineTo(W-26,H-70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W-26,H-77); ctx.lineTo(W-31,H-65); ctx.lineTo(W-21,H-65); ctx.closePath(); ctx.fill();
+  ctx.font="700 10px Cairo, sans-serif"; ctx.textAlign="center"; ctx.fillText("شمال",W-26,H-34);
+  ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
+  ctx.fillText(data.shape==="curve"?"مسقط أفقي للمحور — منحنى دائري وسنتر الدائرة":"مسقط أفقي للمحور — خط مستقيم بين البداية والنهاية", W-18, 15);
+  ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="left";
+  ctx.fillStyle="#e09a2b"; ctx.fillText("● محور الباكية", 18, 33);
+  ctx.fillStyle="#ffffff"; ctx.fillText("المربع الأبيض الصغير عند كل محطة = زاوية قائمة ٩٠° بين خط الأوفست (العمودي) والمحور", 130, 33);
+  ctx.fillStyle="#7dd3fc"; ctx.fillText("الأرقام الزرقا على المحور = المسافة بين كل تقسيمتين", 18, 50);
+  if(data.shape==="curve"){ ctx.fillStyle="#9fb4a8"; ctx.fillText("الخط المتقطع الأبيض = الوتر المستقيم", 330, 50); }
+}
+function seRender(){
+  var out=$("seOut"), data=seComputeData();
+  if(data.err){ seLast=null; out.innerHTML='<p class="empty-note">'+data.err+'</p>'; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none"; seMsg(""); return null; }
+  seLast=data; seMsg("");
+  var dirTxt=data.rise>0?"صاعد (سنتر النهاية أعلى من سنتر البداية)":(data.rise<0?"هابط (سنتر النهاية أوطى من سنتر البداية)":"أفقي (السنتر على نفس المنسوب)");
+  var ratioTxt=data.rise!==0?("1 : "+fmt(Math.abs(data.L/data.rise),1)):"— (أفقي)";
+  var alignStats="", alignNote="";
+  if(data.shape==="curve"){
+    var sideAr=data.centerSide==="left"?"الشمال":"اليمين";
+    var outSideAr=data.centerSide==="left"?"اليمين":"الشمال";
+    alignStats=statAr("شكل المحور — من النقاط الوسيطة","منحنى دائري",true)
+      +stat("سنتر الدائرة — E",fmt(data.center.e,3),"متر",true)
+      +stat("سنتر الدائرة — N",fmt(data.center.n,3),"متر",true)
+      +stat("نصف قطر المنحنى",fmt(data.radius,3),"متر",true)
+      +stat("طول الوتر (المستقيم بين البداية والنهاية)",fmt(data.chordLen,3),"متر")
+      +statAr("مكان سنتر الدائرة","على "+sideAr+" اتجاه السير من البداية للنهاية")
+      +statAr("اتجاه السوبر إليفيشن على المنحنى","الميل العرضي متكوب يمين وشمال كل واحد لوحده — جهة السنتر هي "+sideAr+" (الداخلية) والجهة الخارجية هي "+outSideAr+": ميل جهة السنتر السالب معناه إنها أوطى من السنتر (الانحدار ناحية سنتر الدائرة)، والموجب معناه إنها أعلى منه (الانحدار بعيد عن السنتر)، وكل جهة بتتحسب بميلها هي وأوفستها هي");
+    var dirAt=function(c){
+      if(c===0) return "ميل جهة السنتر ("+sideAr+") صفر — جهة السنتر على نفس منسوب السنتر";
+      return c<0?("ميل جهة السنتر ("+sideAr+") سالب — جهة السنتر أوطى من السنتر، فالانحدار ناحية سنتر الدائرة"):("ميل جهة السنتر ("+sideAr+") موجب — جهة السنتر أعلى من السنتر، فالانحدار بعيد عن سنتر الدائرة");
+    };
+    alignNote+='<p class="formula">اتجاه السوبر إليفيشن عند نقطة البداية («'+escH(data.name1)+'»): '+dirAt(data.centerSide==="left"?data.crossL1:data.crossR1)+'. وعند نقطة النهاية («'+escH(data.name2)+'»): '+dirAt(data.centerSide==="left"?data.crossL2:data.crossR2)+'.</p>';
+    if(data.maxResid>0.05) alignNote+='<p class="formula">ملحوظة: النقاط الوسيطة مش على دائرة واحدة بالظبط — أكبر فرق بين نقطة وسيطة والدائرة المحسوبة '+fmt(data.maxResid,3)+' م، فاتاخدت الدائرة من نقطة البداية ونقطة النهاية وأكتر نقطة وسيطة منحرفة عن الخط المستقيم.</p>';
+  } else if(data.mids.length){
+    alignStats=statAr("شكل المحور — من النقاط الوسيطة","خط مستقيم",true)
+      +stat("أكبر انحراف لنقطة وسيطة عن الخط المستقيم",fmt(Math.abs(data.maxDev)*1000,1),"مم");
+    alignNote='<p class="formula">النقاط الوسيطة اللي ضفتها واقعة على الخط المستقيم بين البداية والنهاية (أكبر انحراف '+fmt(Math.abs(data.maxDev)*1000,1)+' مم بس) — فالمحور اتحسب خط مستقيم، ومفيش سنتر دائرة ولا اتجاه سوبر إليفيشن جاي من منحنى.</p>';
+  } else {
+    alignStats=statAr("شكل المحور","خط مستقيم (من غير نقاط وسيطة)",true);
+  }
+  var head='<th>#</th><th>اسم النقطة</th><th class="num">المسافة من البداية (م)</th><th>الجانب</th><th class="num">E</th><th class="num">N</th><th class="num">المنسوب (م)</th><th class="num">ميل الجانب (%)</th>';
+  var rowsHtml="";
+  data.points.forEach(function(p,i){
+    var isC=p.side==="سنتر";
+    rowsHtml+='<tr'+(isC?' style="font-weight:800;background:var(--surface2)"':'')+'><td class="num">'+(i+1)+'</td><td>'+escH(p.label)+'</td>'
+      +'<td class="num">'+fmt(p.chain,3)+'</td>'
+      +'<td>'+p.side+'</td>'
+      +'<td class="num">'+fmt(p.E,3)+'</td>'
+      +'<td class="num">'+fmt(p.N,3)+'</td>'
+      +'<td class="num" style="font-weight:900">'+fmt(p.lvl,3)+'</td>'
+      +'<td class="num">'+(p.cross===null?"—":seCrossTxt(p.cross))+'</td>'
+      +'</tr>';
+  });
+  out.innerHTML='<div class="results">'
+    +stat(data.shape==="curve"?"طول الباكية على قوس المنحنى":"طول الباكية الأفقي (من الإحداثيات)",fmt(data.L,3),"متر",true)
+    +'<div class="stat"><div class="k">انحراف محور الباكية</div><div class="v num">'+toDMS(data.az)+'</div></div>'
+    +stat("الميل الطولي",seCrossTxt(data.gradePct),"%",true)
+    +'<div class="stat"><div class="k">الميل الطولي بصيغة (١ إلى كذا)</div><div class="v" style="font-size:1.05rem">'+ratioTxt+'</div></div>'
+    +stat("فرق منسوب السنتر (نهاية − بداية)",fmt(data.rise,3),"متر")
+    +'<div class="stat"><div class="k">اتجاه الميل الطولي</div><div class="v" style="font-size:1.02rem">'+dirTxt+'</div></div>'
+    +stat("الميل العرضي يمين عند البداية",seCrossTxt(data.crossR1),"%")
+    +stat("الميل العرضي شمال عند البداية",seCrossTxt(data.crossL1),"%")
+    +stat("الميل العرضي يمين عند النهاية",seCrossTxt(data.crossR2),"%")
+    +stat("الميل العرضي شمال عند النهاية",seCrossTxt(data.crossL2),"%")
+    +stat("عدد النقاط بين البداية والنهاية",String(data.rows.length-2),"نقطة")
+    +stat("عدد نقط الإخراج (سنتر ويمين وشمال)",String(data.points.length),"نقطة",true)
+    +alignStats
+    +'</div>'
+    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:760px"><thead><tr>'+head+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+    +'<p class="formula">طريقة الحساب: منسوب السنتر عند أي مسافة = '+fmt(data.lvl1,3)+' + ('+fmt(data.rise,3)+') × (المسافة ÷ '+fmt(data.L,3)+'). والميل العرضي بيتدرّج لكل جهة لوحدها بنفس النسبة: ميل اليمين بين '+seCrossTxt(data.crossR1)+'% و'+seCrossTxt(data.crossR2)+'%، وميل الشمال بين '+seCrossTxt(data.crossL1)+'% و'+seCrossTxt(data.crossL2)+'% — ومنسوب اليمين = السنتر + (ميل اليمين٪ × '+fmt(data.offR,3)+' م)، ومنسوب الشمال = السنتر + (ميل الشمال٪ × '+fmt(data.offL,3)+' م). وإحداثيات نقطة اليمين والشمال عند كل مسافة محسوبة على خط عمودي على المحور عند نقطة السنتر (زاوية قائمة ٩٠° — باينة بعلامة المربع الأبيض في رسم المسقط الأفقي): نقطة اليمين على بُعد أوفست اليمين ونقطة الشمال على بُعد أوفست الشمال من السنتر على نفس الخط العمودي. والمسافات بين التقسيمات مكتوبة على المحور في رسم المسقط الأفقي وتحت كل تقسيمة في رسم البروفيل الطولي.'+(data.shape==="curve"?' وعلى المنحنى الخط العمودي عند كل محطة بيعدّي بسنتر الدائرة (السنتر على '+(data.centerSide==="left"?"الشمال":"اليمين")+' اتجاه السير).':"")+'</p>'
+    +alignNote;
+  seDrawProfile(data);
+  seDrawCross(data);
+  seDrawPlan(data);
+  return data;
+}
+$("seMode").addEventListener("change",function(){ seSyncMode(); seLast=null; $("seOut").innerHTML=""; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none"; });
+$("seMidAdd").addEventListener("click",function(){ seMidOpenEditor(); });
+$("seMidCancel").addEventListener("click",function(){ seMidCloseEditor(); });
+$("seMidSave").addEventListener("click",function(){
+  var e=num("seMidE"), n=num("seMidN");
+  if(e===null||n===null){ seMidErrMsg("اكتب إحداثي E وإحداثي N للنقطة الوسيطة الأول."); return; }
+  var dup=seMids.some(function(m){ return Math.hypot(m.e-e,m.n-n)<0.001; });
+  if(dup){ seMidErrMsg("النقطة دي محفوظة قبل كده في قايمة النقاط الوسيطة — اكتب نقطة تانية."); return; }
+  seMids.push({e:e,n:n,name:($("seMidName").value||"").trim()});
+  seMidRenderList();
+  seMidCloseEditor();
+  seLast=null; $("seOut").innerHTML=""; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none";
+});
+seMidRenderList();
+$("seCalc").addEventListener("click",function(){ seRender(); });
+$("seDemo").addEventListener("click",function(){
+  $("seName1").value="بداية الباكية"; $("seName2").value="نهاية الباكية";
+  $("seE1").value="1000.000"; $("seN1").value="2000.000"; $("seLvl1").value="52.400"; $("seCrossR1").value="2"; $("seCrossL1").value="-2";
+  $("seE2").value="1030.000"; $("seN2").value="2040.000"; $("seLvl2").value="53.150"; $("seCrossR2").value="6"; $("seCrossL2").value="-6";
+  seMids=[{e:1018.200,n:2017.600,name:"نقطة وسط المنحنى"}]; seMidRenderList(); seMidCloseEditor();
+  $("seOffR").value="3.65"; $("seOffL").value="3.65"; $("seSide").value="all";
+  $("seMode").value="fixed"; seSyncMode(); $("seInterval").value="10";
+  seMsg("مثال جاهز — باكية منحنية: من (1000،2000) إلى (1030،2040) ووترها ٥٠ متر، وعليها نقطة وسيطة اسمها «نقطة وسط المنحنى» (1018.200، 2017.600) منحرفة عن الخط المستقيم يمين اتجاه السير، فالمحور منحنى دائري وسنتر الدائرة على الشمال — والميل العرضي متكوب يمين وشمال لوحدهم: ميل اليمين بيتدرّج من +٢٪ إلى +٦٪ (اليمين أعلى من السنتر) وميل الشمال من −٢٪ إلى −٦٪ (الشمال — جهة السنتر — أوطى من السنتر، فالانحدار ناحية سنتر الدائرة)، وسنتر البداية 52.400 والنهاية 53.150، والأوفست ٣٫٦٥ متر يمين وشمال، ومحطات كل ١٠ متر على قوس المنحنى. والإخراج نقط: كل محطة طالعة ٣ نقط (سنتر ويمين وشمال) كل نقطة باسمها وإحداثياتها ومنسوبها، وإحداثيات اليمين والشمال على خط عمودي على المحور — شوف علامة الزاوية القائمة والمسافات بين التقسيمات في رسم المسقط الأفقي.");
+  seRender();
+});
+$("seReset").addEventListener("click",function(){
+  ["seName1","seName2","seE1","seN1","seLvl1","seCrossR1","seCrossL1","seE2","seN2","seLvl2","seCrossR2","seCrossL2","seOffR","seOffL","seSegList","seChainList","seInterval"].forEach(function(id){ $(id).value=""; });
+  seMids=[]; seMidRenderList(); seMidCloseEditor();
+  $("seSide").value="all";
+  $("seMode").value="segments"; seSyncMode();
+  seLast=null; $("seOut").innerHTML=""; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none"; seMsg("");
+});
+$("sePdf").addEventListener("click",function(){
+  var data=seLast||seRender();
+  if(!data){ seMsg("كمّل البيانات الأول (إحداثيات ومنسوب وميل عرضي للبداية والنهاية، والأوفستات، والمسافات) وبعدين صدّر الـ PDF."); return; }
+  var ratioTxt=data.rise!==0?("1 : "+fmt(Math.abs(data.L/data.rise),1)):"— (أفقي)";
+  var seDirPdf=function(c){
+    var inSide=data.centerSide==="left"?"الشمال":"اليمين";
+    if(c===0) return "ميل جهة السنتر ("+inSide+") صفر — جهة السنتر على نفس منسوب السنتر";
+    return c<0?("ميل جهة السنتر ("+inSide+") سالب — جهة السنتر أوطى من السنتر، فالانحدار ناحية سنتر الدائرة"):("ميل جهة السنتر ("+inSide+") موجب — جهة السنتر أعلى من السنتر، فالانحدار بعيد عن سنتر الدائرة");
+  };
+  var body='<h2>بيانات الباكية</h2><div class="kv">'
+    +kv("اسم نقطة البداية",data.name1)
+    +kv("نقطة البداية — E",fmt(data.e1,3))
+    +kv("نقطة البداية — N",fmt(data.n1,3))
+    +kv("منسوب سنتر البداية (م)",fmt(data.lvl1,3))
+    +kv("الميل العرضي يمين عند البداية (%)",seCrossTxt(data.crossR1))
+    +kv("الميل العرضي شمال عند البداية (%)",seCrossTxt(data.crossL1))
+    +kv("اسم نقطة النهاية",data.name2)
+    +kv("نقطة النهاية — E",fmt(data.e2,3))
+    +kv("نقطة النهاية — N",fmt(data.n2,3))
+    +kv("منسوب سنتر النهاية (م)",fmt(data.lvl2,3))
+    +kv("الميل العرضي يمين عند النهاية (%)",seCrossTxt(data.crossR2))
+    +kv("الميل العرضي شمال عند النهاية (%)",seCrossTxt(data.crossL2))
+    +(data.shape==="curve"?kv("طول الباكية على قوس المنحنى (م)",fmt(data.L,3))+kv("طول الوتر المستقيم بين البداية والنهاية (م)",fmt(data.chordLen,3)):kv("طول الباكية الأفقي من الإحداثيات (م)",fmt(data.L,3)))
+    +kv("انحراف محور الباكية",toDMS(data.az))
+    +kv("فرق منسوب السنتر نهاية − بداية (م)",fmt(data.rise,3))
+    +kv("الميل الطولي (%)",seCrossTxt(data.gradePct))
+    +kv("الميل الطولي بصيغة 1 : X",ratioTxt)
+    +(data.wantR?kv("أوفست اليمين من السنتر (م)",fmt(data.offR,3)):"")
+    +(data.wantL?kv("أوفست الشمال من السنتر (م)",fmt(data.offL,3)):"")
+    +kv("النقاط المحسوبة",data.sideText)
+    +kv("طريقة إدخال المسافات",data.modeText)
+    +kv("عدد النقاط بين البداية والنهاية",String(data.rows.length-2))
+    +'</div>'
+    +'<h2>شكل المحور — مستقيم أو منحنى</h2><div class="kv">'
+    +(data.shape==="curve"
+      ? kv("شكل المحور","منحنى دائري")
+        +kv("سنتر الدائرة — E",fmt(data.center.e,3))
+        +kv("سنتر الدائرة — N",fmt(data.center.n,3))
+        +kv("نصف قطر المنحنى (م)",fmt(data.radius,3))
+        +kv("مكان سنتر الدائرة","على "+(data.centerSide==="left"?"الشمال":"اليمين")+" اتجاه السير من البداية للنهاية")
+        +kv("اتجاه السوبر إليفيشن على المنحنى","الميل العرضي متكوب يمين وشمال كل واحد لوحده — الجهة الداخلية هي "+(data.centerSide==="left"?"الشمال":"اليمين")+" (ناحية سنتر الدائرة): ميلها السالب معناه إنها أوطى من السنتر (انحدار ناحية السنتر) والموجب معناه إنها أعلى منه (انحدار بعيد عن السنتر)، وكل جهة بتتحسب بميلها هي")
+        +kv("اتجاه السوبر إليفيشن عند نقطة البداية",seDirPdf(data.centerSide==="left"?data.crossL1:data.crossR1))
+        +kv("اتجاه السوبر إليفيشن عند نقطة النهاية",seDirPdf(data.centerSide==="left"?data.crossL2:data.crossR2))
+        +(data.maxResid>0.005?kv("أكبر فرق بين نقطة وسيطة والدائرة (م)",fmt(data.maxResid,3)):"")
+      : kv("شكل المحور","خط مستقيم")
+        +(data.mids.length?kv("أكبر انحراف لنقطة وسيطة عن الخط المستقيم (مم)",fmt(Math.abs(data.maxDev)*1000,1)):kv("النقاط الوسيطة","لا توجد — اتحسبت الباكية خط مستقيم بين البداية والنهاية")))
+    +'</div>'
+    +(data.mids.length?('<h2>النقاط الوسيطة المدخلة على المحور</h2><div class="kv">'+data.mids.map(function(m,ix){ var nm=m.name||("نقطة وسيطة "+(ix+1)); return kv("النقطة الوسيطة «"+nm+"» — E",fmt(m.e,3))+kv("النقطة الوسيطة «"+nm+"» — N",fmt(m.n,3))+kv("النقطة الوسيطة «"+nm+"» — مسافتها على المحور من البداية (م)",fmt(m.chain,3)); }).join("")+'</div>'):"")
+    +'<h2>جدول نقط الإخراج — كل نقطة بإحداثياتها ومنسوبها (سنتر ويمين وشمال)</h2>'
+    +'<table><thead><tr><th>#</th><th>اسم النقطة</th><th class="num">المسافة من البداية (م)</th><th>الجانب</th><th class="num">E</th><th class="num">N</th><th class="num">المنسوب (م)</th><th class="num">ميل الجانب (%)</th>'
+    +'</tr></thead><tbody>';
+  data.points.forEach(function(p,i){
+    var isC=p.side==="سنتر";
+    body+='<tr'+(isC?' class="hl-row"':'')+'><td class="num">'+(i+1)+'</td><td>'+escH(p.label)+'</td><td class="num">'+fmt(p.chain,3)+'</td><td>'+p.side+'</td><td class="num">'+fmt(p.E,3)+'</td><td class="num">'+fmt(p.N,3)+'</td><td class="num">'+fmt(p.lvl,3)+'</td><td class="num">'+(p.cross===null?"—":seCrossTxt(p.cross))+'</td>'
+      +'</tr>';
+  });
+  body+='</tbody></table>';
+  var cv=$("seCanvas");
+  if(cv&&cv.style.display!=="none"){
+    try{ body+='<h2>البروفيل الطولي للباكية</h2><img class="sh-img" alt="رسم البروفيل الطولي للباكية — السنتر واليمين والشمال" src="'+cv.toDataURL("image/png")+'">'; }catch(e){}
+  }
+  var xv=$("seXCanvas");
+  if(xv&&xv.style.display!=="none"){
+    try{ body+='<h2>المقطع العرضي عند البداية والنهاية</h2><img class="sh-img" alt="رسم المقطع العرضي عند بداية الباكية ونهايتها" src="'+xv.toDataURL("image/png")+'">'; }catch(e){}
+  }
+  var pv=$("sePlanCanvas");
+  if(pv&&pv.style.display!=="none"){
+    try{ body+='<h2>المسقط الأفقي للمحور</h2><img class="sh-img" alt="رسم مسقط أفقي لمحور الباكية — مستقيم أو منحنى وسنتر الدائرة" src="'+pv.toDataURL("image/png")+'">'; }catch(e){}
+  }
+  body+='<p class="note">طريقة الحساب: طول الباكية والميل الطولي من إحداثيات ومناسيب السنتر عند البداية والنهاية. منسوب السنتر عند أي مسافة = منسوب سنتر البداية + فرق المنسوب × (المسافة ÷ الطول). والميل العرضي (السوبر إليفيشن) بيتكتب وبيتدرّج خطياً لكل جهة لوحدها: ميل اليمين بين قيمته عند البداية وقيمته عند النهاية، وميل الشمال كذلك لوحده — منسوب اليمين = منسوب السنتر + (ميل اليمين٪ × أوفست اليمين)، ومنسوب الشمال = منسوب السنتر + (ميل الشمال٪ × أوفست الشمال)، والموجب معناه إن الجهة أعلى من السنتر والسالب معناه إنها أوطى منه، واليمين والشمال في اتجاه المشي من البداية للنهاية. إحداثيات نقط اليمين والشمال محسوبة على خط عمودي على المحور عند نقطة سنتر نفس المسافة — زاوية قائمة ٩٠° بين الخط العمودي والمحور (على الخط المستقيم عمودي على المستقيم، وعلى المنحنى عمودي على المماس وبيعدّي بسنتر الدائرة) — وباينة بعلامة المربع في رسم المسقط الأفقي، والمسافات بين التقسيمات مكتوبة على المحور في نفس الرسم وتحت التقسيمات في رسم البروفيل. شكل المحور: لو اتكتبت نقاط وسيطة منحرفة عن الخط المستقيم بين البداية والنهاية بأكتر من ٢ سم، فالمحور اتحسب منحنى دائرياً مارّاً بالبداية والنهاية وأكتر نقطة وسيطة منحرفة، واتحسب سنتر الدائرة ونصف قطرها، والمسافات والإحداثيات على قوس المنحنى نفسه. الإخراج نقط: كل محطة طالعة نقطة سنتر ونقطة يمين ونقطة شمال (حسب المطلوب)، وكل نقطة باسمها — أسماء البداية والنهاية والنقاط الوسيطة زي ما اتكتبت عند الإدخال مع كلمة الجانب بعدها، والنقاط المحسوبة عند المسافات المطلوبة متسمية «نقطة ١، نقطة ٢…» بالترتيب.</p>';
+  openSheet("ورقة الميل الطولي و Super Elivation للباكية", body, "elderwy-superelevation-grade", "تطبيق المساحة الشامل — ورقة شغل ميل طولي و Super Elivation", "المناسيب والمسافات والإحداثيات بالمتر — ما لم يُذكر غير ذلك.");
+});
+seSyncMode();
 
 /* ---------- Circle center from 3 points ---------- */
 var ccResult=null;
@@ -3425,7 +4582,9 @@ function cpDraw(cx,cy,r,pts){
     g.fillStyle="#ffffff";g.font="800 11px Cairo, sans-serif";g.fillText("P"+i,s[0],s[1]-10);
   });
 }
+var cpLast=null;
 $("cpCalc").addEventListener("click",function(){
+  cpLast=null;
   var cx=num("cpCX"),cy=num("cpCY"),r=num("cpR"),out=$("cpOut"),cvs=$("cpCanvas");
   var startBrg=num("cpStart");if(startBrg===null)startBrg=0;
   if(cx===null||cy===null||r===null||r<=0){out.innerHTML='<p class="empty-note">اكتب إحداثيات السنتر (X و Y) ونصف قطر أكبر من صفر.</p>';cvs.style.display="none";return}
@@ -3458,6 +4617,11 @@ $("cpCalc").addEventListener("click",function(){
     +'</div>'
     +'<div class="tbl-wrap"><table style="min-width:520px"><thead><tr><th>النقطة</th><th class="num">المسافة على الحدود من البداية (م)</th><th class="num">السمت من السنتر</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'';
+  cpLast={cx:cx,cy:cy,r:r,startBrg:startBrg,rowsHtml:rows,count:pts.length,lastArc:cumArc,
+    dirTxt:$("cpDir").options[$("cpDir").selectedIndex].text,
+    modeTxt:$("cpMode").options[$("cpMode").selectedIndex].text,
+    baseTxt:$("cpBase").options[$("cpBase").selectedIndex].text,
+    distsTxt:$("cpDists").value.trim()};
   cpDraw(cx,cy,r,pts);
 });
 
@@ -3515,7 +4679,9 @@ function ldDraw(x1,y1,x2,y2,sts){
   if(sts.some(function(s){return s.l})){g.fillStyle="#69f0ae";g.font="800 11px Cairo, sans-serif";g.textAlign="right";g.fillText("أوفست شمال",w-12,24)}
   if(sts.some(function(s){return s.r})){g.fillStyle="#ff8a80";g.font="800 11px Cairo, sans-serif";g.textAlign="right";g.fillText("أوفست يمين",w-12,42)}
 }
+var ldLast=null;
 $("ldCalc").addEventListener("click",function(){
+  ldLast=null;
   var x1=num("ldX1"),y1=num("ldY1"),x2=num("ldX2"),y2=num("ldY2"),out=$("ldOut"),cvs=$("ldCanvas");
   function fail(msg){out.innerHTML='<p class="empty-note">'+msg+'</p>';cvs.style.display="none"}
   if(x1===null||y1===null||x2===null||y2===null){fail("اكتب إحداثيات النقطتين كاملة (X و Y لنقطة البداية P1 ونقطة النهاية P2).");return}
@@ -3570,6 +4736,8 @@ $("ldCalc").addEventListener("click",function(){
     +'</div>'
     +'<div class="tbl-wrap"><table style="min-width:430px"><thead><tr><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'';
+  ldLast={x1:x1,y1:y1,x2:x2,y2:y2,L:L,brgDeg:brgDeg,rowsHtml:rows,count:sts.length,offCount:offCount,offL:offL,offR:offR,
+    modeTxt:$("ldMode").options[$("ldMode").selectedIndex].text};
   ldDraw(x1,y1,x2,y2,sts);
 });
 
@@ -3587,7 +4755,7 @@ function svRender(){
   if(hi===null){
     note.style.display=""; note.textContent="اكتب منسوب الروبير والقراءة عليه.";
   } else {
-    note.style.display=""; note.textContent="✔ سطح الميزان = "+fmt(hi,3)+" م";
+    note.style.display=""; note.textContent="✔ منسوب سطح الميزان = "+fmt(hi,3)+" م";
   }
   var body=$("svBody"); body.innerHTML="";
   svPts.forEach(function(p,i){
@@ -3635,10 +4803,11 @@ svRender();
 
 /* ---------- Leveling ---------- */
 var lvlBody=$("lvlBody");
-function lvlRow(name,bs,fs){
+function lvlRow(name,bs,isv,fs){
   var tr=document.createElement("tr");
   tr.innerHTML='<td><input type="text" class="ls" value="'+(name||"")+'" placeholder="محطة"></td>'
     +'<td><input type="number" step="any" class="lbs" value="'+(bs!=null?bs:"")+'" placeholder="—"></td>'
+    +'<td><input type="number" step="any" class="lis" value="'+(isv!=null?isv:"")+'" placeholder="—"></td>'
     +'<td><input type="number" step="any" class="lfs" value="'+(fs!=null?fs:"")+'" placeholder="—"></td>'
     +'<td class="num lhi">—</td><td class="num lelv" style="font-weight:800">—</td>'
     +'<td><button class="del-btn" title="حذف المحطة" aria-label="حذف المحطة">✕</button></td>';
@@ -3646,28 +4815,61 @@ function lvlRow(name,bs,fs){
   tr.querySelectorAll("input").forEach(function(inp){inp.addEventListener("input",lvlCalc)});
   lvlBody.appendChild(tr);
 }
+/* Run ends rule: the first point takes a backsight only (its IS/FS boxes are
+   locked) and the last point takes a foresight only (its BS/IS boxes are
+   locked) — a level run starts on the BM with a BS and closes with an FS. */
+function lvlApplyEnds(){
+  var rows=lvlBody.querySelectorAll("tr");
+  rows.forEach(function(r,i){
+    var isFirst=(i===0), isLast=(i===rows.length-1&&i>0);
+    function lock(inp,off){ inp.disabled=off; if(off&&inp.value!=="")inp.value=""; }
+    lock(r.querySelector(".lis"),isFirst||isLast);
+    lock(r.querySelector(".lfs"),isFirst);
+    lock(r.querySelector(".lbs"),isLast);
+  });
+}
 function lvlCalc(){
+  lvlApplyEnds();
   var bm=num("bmElev"); if(bm===null)bm=0;
   var rows=lvlBody.querySelectorAll("tr");
-  var elev=bm, hi=null, lastElev=null, sumBS=0, sumFS=0, count=0;
+  var hi=null, tpElev=null, sumBS=0, sumFS=0, count=0;
   rows.forEach(function(r,i){
-    var bs=parseFloat(r.querySelector(".lbs").value), fs=parseFloat(r.querySelector(".lfs").value);
+    var bs=parseFloat(r.querySelector(".lbs").value),
+        isv=parseFloat(r.querySelector(".lis").value),
+        fs=parseFloat(r.querySelector(".lfs").value);
+    if(i===rows.length-1&&i>0){ bs=NaN; isv=NaN; } /* last point: foresight only */
     var hiCell=r.querySelector(".lhi"), elCell=r.querySelector(".lelv");
     if(i===0){
-      elCell.textContent=fmt(elev,3); lastElev=elev;
-      if(!isNaN(bs)){hi=elev+bs;sumBS+=bs;count++;hiCell.textContent=fmt(hi,3)}else{hiCell.textContent="—"}
+      elCell.textContent=fmt(bm,3); tpElev=bm;
+      if(!isNaN(bs)){hi=bm+bs;sumBS+=bs;count++;hiCell.textContent=fmt(hi,3)}else{hiCell.textContent="—"}
       return;
     }
-    if(!isNaN(fs)&&hi!==null){elev=hi-fs;elCell.textContent=fmt(elev,3);lastElev=elev;sumFS+=fs}
-    else{elCell.textContent="—"}
-    if(!isNaN(bs)&&elCell.textContent!=="—"){hi=elev+bs;sumBS+=bs;hiCell.textContent=fmt(hi,3)}
-    else if(isNaN(bs)){hiCell.textContent="—"}
+    /* FS = turning/closing point: it fixes the run's elevation and enters the
+       arithmetic check. IS = intermediate point (no turning point there): its
+       level comes off the current HI but it changes nothing else. */
+    var rowEl=null, rowHi=null;
+    if(!isNaN(fs)&&hi!==null){ rowEl=hi-fs; sumFS+=fs; tpElev=rowEl; }
+    else if(!isNaN(isv)&&hi!==null){ rowEl=hi-isv; }
+    if(!isNaN(bs)){
+      /* Turning point: the BS is taken on the turning point itself, so this
+         row carries the point's level AND the new HI. The point's level comes
+         from the OLD HI (old HI − FS) — computed on this same row when FS and
+         BS are written together, or carried from the FS row just above when
+         the turning point is written on two rows (an FS row closing the old
+         setup, then a BS row opening the new one). The new HI = that same
+         point's level + the BS reading, and every level after it is computed
+         from the new HI. */
+      var base=(rowEl!==null)?rowEl:tpElev;
+      if(base!==null){ rowEl=base; hi=base+bs; sumBS+=bs; count++; rowHi=hi; }
+    }
+    elCell.textContent=(rowEl!==null)?fmt(rowEl,3):"—";
+    hiCell.textContent=(rowHi!==null)?fmt(rowHi,3):"—";
   });
   var out=$("lvlOut");
-  if(count>0&&lastElev!==null){
-    var check=sumBS-sumFS, expected=lastElev-bm;
+  if(count>0&&tpElev!==null){
+    var check=sumBS-sumFS, expected=tpElev-bm;
     out.innerHTML='<div class="results">'
-      +stat("منسوب آخر نقطة",fmt(lastElev,3),"متر",true)
+      +stat("منسوب نقطة الإغلاق (آخر أمامية)",fmt(tpElev,3),"متر",true)
       +stat("مجموع الخلفيات ΣBS",fmt(sumBS,3),"متر")
       +stat("مجموع الأماميات ΣFS",fmt(sumFS,3),"متر")
       +'<div class="stat"><div class="k">التحقق الحسابي: ΣBS − ΣFS مقابل فرق المناسيب</div><div class="v num" style="font-size:1rem">'+fmt(check,3)+' / '+fmt(expected,3)+(Math.abs(check-expected)<0.0005?' ✓ متطابق':' — راجع الإدخال')+'</div></div>'
@@ -3678,7 +4880,12 @@ $("bmElev").addEventListener("input",lvlCalc);
 $("lvlAdd").addEventListener("click",function(){lvlRow("");lvlCalc()});
 $("lvlDemo").addEventListener("click",function(){
   lvlBody.innerHTML="";
-  lvlRow("BM",1.425,null);lvlRow("نقطة ١",1.310,2.115);lvlRow("نقطة ٢",0.985,1.740);lvlRow("نقطة ٣",null,1.265);
+  lvlRow("BM",1.425,null,null);
+  lvlRow("نقطة ١",null,1.310,null);
+  lvlRow("نقطة ٢",null,1.740,null);
+  lvlRow("نقطة دوران ١",null,null,2.115);
+  lvlRow("نقطة دوران ١",0.985,null,null);
+  lvlRow("نقطة ٣",null,null,1.265);
   lvlCalc();
 });
 $("lvlReset").addEventListener("click",function(){lvlBody.innerHTML="";lvlRow("BM");lvlRow("");lvlRow("");lvlCalc()});
@@ -3781,7 +4988,7 @@ function grCompute(){
     cellsHtml+='<tr><td style="font-weight:700">خلية '+cl.name+'</td><td class="num">'+fmt(cellArea,2)+'</td><td class="num">'+fmt(cl.cut,2)+'</td><td class="num">'+fmt(cl.fill,2)+'</td></tr>';
   });
   out.innerHTML='<div class="results">'
-    +stat("سطح الميزان",fmt(hi,3),"متر",true)
+    +stat("منسوب سطح الميزان",fmt(hi,3),"متر",true)
     +stat("حجم الحفر الكلي",fmt(totCut,2),"م³",true)
     +stat("حجم الردم الكلي",fmt(totFill,2),"م³",true)
     +stat(net>=0?"صافي فائض حفر (يترحّل)":"صافي عجز ردم (يُستكمل من بره)",fmt(Math.abs(net),2),"م³")
@@ -3910,44 +5117,81 @@ function swParseList(id){
   if(!t) return [];
   return t.split(/[\s,،;]+/).filter(function(x){return x.length}).map(function(x){return parseFloat(x)}).filter(function(v){return !isNaN(v)});
 }
+/* Manholes are added one by one by hand: name, distance from the previous
+   manhole and natural ground level. The invert is computed from the slope. */
+var swManholes=[
+  {name:"M1", dist:"", ground:""},
+  {name:"M2", dist:"40", ground:""}
+];
+function swRenderMh(){
+  var tb=$("swMhBody"); if(!tb) return;
+  var h="";
+  swManholes.forEach(function(m,i){
+    h+='<tr><td class="num">'+(i+1)+'</td>'
+      +'<td><input type="text" data-sw-i="'+i+'" data-sw-f="name" value="'+escH(m.name)+'" aria-label="اسم المنهول"></td>'
+      +'<td><input type="number" step="any" data-sw-i="'+i+'" data-sw-f="dist" value="'+escH(m.dist)+'" '+(i===0?'disabled placeholder="بداية الخط"':'placeholder="40"')+' aria-label="المسافة من المنهول السابق"></td>'
+      +'<td><input type="number" step="any" data-sw-i="'+i+'" data-sw-f="ground" value="'+escH(m.ground)+'" placeholder="48.500" aria-label="منسوب الأرض الطبيعية"></td>'
+      +'<td>'+(swManholes.length>1?'<button class="del-btn" type="button" data-sw-del="'+i+'" aria-label="حذف المنهول">✕</button>':"")+'</td></tr>';
+  });
+  tb.innerHTML=h;
+}
+function swBed(){ var b=num("swBedDepth"); return (b===null||b<0)?0.10:b; }
+function swHIVal(){
+  var bl=num("swBenchLevel"), br=num("swBenchReading");
+  return (bl===null||br===null)?null:bl+br;
+}
+function swGetRows(){
+  var S=swSlopeFrac(), startInv=num("swStartInv");
+  if(S===null||startInv===null) return null;
+  var bed=swBed(), HI=swHIVal();
+  var rows=[], cum=0;
+  for(var i=0;i<swManholes.length;i++){
+    var m=swManholes[i];
+    var dist=(i===0)?0:parseFloat(m.dist);
+    if(i>0&&(isNaN(dist)||dist<=0)) return null;
+    cum+=dist;
+    var inv=startInv - S*cum;
+    var gTxt=String(m.ground).trim(), g=(gTxt===""?null:parseFloat(gTxt));
+    if(g!==null&&isNaN(g)) g=null;
+    var exc=inv-bed;
+    rows.push({
+      name:(String(m.name).trim()||("M"+(i+1))),
+      dist:dist, cum:cum, inv:inv, drop:(i===0?0:S*dist), g:g,
+      exc:exc,
+      depthExc:(g===null?null:g-exc),
+      depthInv:(g===null?null:g-inv),
+      crown:inv, /* filled below with diameter */
+      reading:(HI===null||g===null?null:HI-g)
+    });
+  }
+  return {rows:rows, cum:cum, bed:bed, HI:HI};
+}
 function swCompute(){
   swSyncSlope("");
   var out=$("swOut"), cv=$("swCanvas");
+  var HI=swHIVal();
+  $("swHI").value = HI===null ? "—" : fmt(HI,3);
   var d=swDiaMM(), S=swSlopeFrac(), startInv=num("swStartInv");
-  /* distances */
-  var dists=[];
-  if($("swDistMode").value==="fixed"){
-    var dd=num("swDist"), n=parseInt($("swSegs").value,10);
-    if(dd!==null&&dd>0&&!isNaN(n)&&n>=1&&n<=200){ for(var i=0;i<n;i++) dists.push(dd); }
-  } else {
-    dists=swParseList("swDistList").filter(function(v){return v>0});
-  }
-  $("swDistWrap").style.display=$("swDistMode").value==="fixed"?"":"none";
-  $("swSegsWrap").style.display=$("swDistMode").value==="fixed"?"":"none";
-  $("swDistListWrap").style.display=$("swDistMode").value==="list"?"":"none";
   if(d===null||d<=0){ out.innerHTML='<p class="empty-note">اختار قطر الماسورة الأول — ولو اخترت «قطر آخر» اكتب قيمته بالمليمتر.</p>'; cv.style.display="none"; return; }
   if(S===null){ out.innerHTML='<p class="empty-note">اكتب الميل المستخدم بالنسبة المئوية أو كنسبة 1 : X.</p>'; cv.style.display="none"; return; }
   if(startInv===null){ out.innerHTML='<p class="empty-note">اكتب منسوب قاع الماسورة (Invert) عند منهول البداية عشان نحسب مناسيب باقي المنهولات على الميل.</p>'; cv.style.display="none"; return; }
-  if(!dists.length){ out.innerHTML='<p class="empty-note">اكتب المسافات بين المنهولات: مسافة ثابتة وعدد الوصلات، أو قائمة مسافات مختلفة.</p>'; cv.style.display="none"; return; }
-  var grounds=swParseList("swGroundList");
-  var prefix=$("swPrefix").value.trim()||"M";
-  var rows=[], cum=0, inv=startInv;
-  rows.push({name:prefix+"1", cum:0, inv:inv, drop:0, g:(grounds.length===dists.length+1?grounds[0]:null)});
-  for(var i2=0;i2<dists.length;i2++){
-    cum+=dists[i2]; inv=startInv - S*cum;
-    rows.push({name:prefix+(i2+2), cum:cum, inv:inv, drop:S*dists[i2], g:(grounds.length===dists.length+1?grounds[i2+1]:null)});
-  }
-  var dM=d/1000, crown0=dM;
+  var got=swGetRows();
+  if(!got){ out.innerHTML='<p class="empty-note">أضف المنهولات واحداً واحداً من الجدول فوق واكتب لكل منهول (من التاني) المسافة من المنهول اللي قبله.</p>'; cv.style.display="none"; return; }
+  var rows=got.rows, cum=got.cum, bed=got.bed;
+  var dM=d/1000;
+  rows.forEach(function(rw){ rw.crown=rw.inv+dM; });
+  var lastInv=rows[rows.length-1].inv;
   var rowsHtml="";
   rows.forEach(function(rw){
-    var crown=rw.inv+crown0;
-    rowsHtml+='<tr><td style="font-weight:700">'+rw.name+'</td><td class="num">'+fmt(rw.cum,2)+'</td>'
-      +'<td class="num" style="font-weight:900">'+fmt(rw.inv,3)+'</td>'
-      +'<td class="num">'+(rw.drop?fmt(rw.drop,3):"—")+'</td>'
+    rowsHtml+='<tr><td style="font-weight:700">'+escH(rw.name)+'</td><td class="num">'+fmt(rw.cum,2)+'</td>'
       +'<td class="num">'+(rw.g===null?"—":fmt(rw.g,3))+'</td>'
-      +'<td class="num">'+(rw.g===null?"—":fmt(rw.g-rw.inv,3))+'</td>'
-      +'<td class="num">'+fmt(crown,3)+'</td>'
-      +'<td class="num">'+(rw.g===null?"—":fmt(rw.g-crown,3))+'</td></tr>';
+      +'<td class="num" style="font-weight:900">'+fmt(rw.inv,3)+'</td>'
+      +'<td class="num" style="font-weight:900">'+fmt(rw.exc,3)+'</td>'
+      +'<td class="num">'+(rw.depthExc===null?"—":fmt(rw.depthExc,3))+'</td>'
+      +'<td class="num">'+(rw.drop?fmt(rw.drop,3):"—")+'</td>'
+      +'<td class="num">'+fmt(rw.crown,3)+'</td>'
+      +'<td class="num">'+(rw.g===null?"—":fmt(rw.g-rw.crown,3))+'</td>'
+      +'<td class="num">'+(rw.reading===null?"—":fmt(rw.reading,3))+'</td></tr>';
   });
   var V=swVelocity(d,S), A=Math.PI*dM*dM/4, Q=V*A;
   var minP=swMinSlopePct(d), usedP=S*100;
@@ -3957,14 +5201,16 @@ function swCompute(){
   out.innerHTML='<div class="results">'
     +stat("الميل المستخدم",fmt(usedP,3)," %  (1 : "+fmt(100/usedP,0)+")",true)
     +stat("أقل ميل بالكود للقطر "+fmt(d,0)+" مم",fmt(minP,3)," %")
-    +stat("منسوب القاع عند آخر منهول",fmt(inv,3),"متر",true)
+    +stat("منسوب القاع عند آخر منهول",fmt(lastInv,3),"متر",true)
+    +stat("قاع الحفر عند آخر منهول",fmt(lastInv-bed,3),"متر")
     +stat("الهبوط الكلي على الخط",fmt(S*cum,3),"متر")
     +stat("الطول الكلي للخط",fmt(cum,2),"متر")
+    +(HI!==null?stat("منسوب سطح الميزان HI",fmt(HI,3),"متر",true):"")
     +stat("سرعة السريان عند الامتلاء",fmt(V,2),"م/ث"+(V>=0.61?" ✓":""))
     +stat("التصرف عند الامتلاء",fmt(Q*1000,1),"لتر/ث")
     +'</div>'+warn
-    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:640px"><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب الأرض (م)</th><th class="num">عمق القاع تحت الأرض (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
-    +(grounds.length&&grounds.length!==dists.length+1?'<p class="empty-note" style="margin-top:12px">مناسيب الأرض اللي كتبتها عددها '+grounds.length+' والمنهولات عددها '+(dists.length+1)+' — لازم العددين يتطابقوا عشان يتحسب عمق الحفر والغطاء، فاتجاهلت مناسيب الأرض دلوقتي.</p>':"");
+    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:820px"><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">قاع الحفر (م)</th><th class="num">عمق الحفر (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th><th class="num">قراءة القامة على الأرض (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+    +'<p class="formula">قاع الحفر = الـ Invert − '+fmt(bed,2)+' م (سمك الفرشة تحت الماسورة) · عمق الحفر = منسوب الأرض الطبيعية − قاع الحفر · قراءة القامة على الأرض = منسوب سطح الميزان HI − منسوب الأرض الطبيعية (بتظهر لما تدخل الروبير وقراءته).</p>';
   swDraw(rows, dM);
 }
 function swDraw(rows, dM){
@@ -3975,7 +5221,7 @@ function swDraw(rows, dM){
   ctx.clearRect(0,0,W,H);
   var maxCum=rows[rows.length-1].cum||1;
   var lo=Infinity, hi=-Infinity;
-  rows.forEach(function(r){ lo=Math.min(lo,r.inv); hi=Math.max(hi,r.inv); if(r.g!==null){ hi=Math.max(hi,r.g); } });
+  rows.forEach(function(r){ lo=Math.min(lo,r.inv); if(r.exc!=null) lo=Math.min(lo,r.exc); hi=Math.max(hi,r.inv); if(r.g!==null){ hi=Math.max(hi,r.g); } });
   hi+=dM+0.4; lo-=0.4; if(hi-lo<1){hi+=0.5;lo-=0.5}
   var padL=58, padR=18, padT=26, padB=34;
   function X(c){ return padL+(c/maxCum)*(W-padL-padR); }
@@ -4001,6 +5247,12 @@ function swDraw(rows, dM){
   ctx.strokeStyle="rgba(224,154,43,.55)"; ctx.lineWidth=1.2; ctx.setLineDash([4,4]); ctx.beginPath();
   rows.forEach(function(r,i){ var x=X(r.cum),y=Y(r.inv+dM); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
   ctx.stroke(); ctx.setLineDash([]);
+  /* excavation bottom line (invert − bedding) */
+  if(rows[0].exc!=null){
+    ctx.strokeStyle="#e0685e"; ctx.lineWidth=2; ctx.setLineDash([7,4]); ctx.beginPath();
+    rows.forEach(function(r,i){ var x=X(r.cum),y=Y(r.exc); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
   /* manhole points + labels */
   ctx.textAlign="center";
   rows.forEach(function(r){
@@ -4013,29 +5265,63 @@ function swDraw(rows, dM){
     ctx.fillStyle="#9fb4a8"; ctx.fillText(fmt(r.cum,0), x, H-8);
   });
   ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
-  ctx.fillText("الأخضر = سطح الأرض · البرتقالي الغامق = قاع الماسورة (Invert) · المتقطع = ظهر الماسورة · الرقم تحت كل منهول = محطته", W-padR, 13);
+  ctx.fillText("الأخضر = سطح الأرض · البرتقالي = قاع الماسورة (Invert) · الأحمر المتقطع = قاع الحفر · الرقم تحت كل منهول = محطته", W-padR, 13);
 }
-["swDia","swDiaCustom","swSlopeMode","swDistMode","swStartInv","swDist","swSegs","swDistList","swGroundList","swPrefix"].forEach(function(id){
+["swDia","swDiaCustom","swSlopeMode","swStartInv","swBedDepth","swBenchLevel","swBenchReading"].forEach(function(id){
   $(id).addEventListener("input",swCompute);
   $(id).addEventListener("change",swCompute);
 });
+$("swPrefix").addEventListener("input",function(){ /* prefix only names newly added manholes */ });
 $("swSlopePct").addEventListener("input",function(){ swSyncSlope("pct"); swCompute(); });
 $("swSlopeRatio").addEventListener("input",function(){ swSyncSlope("ratio"); swCompute(); });
+$("swMhBody").addEventListener("input",function(e){
+  var t=e.target;
+  if(t.getAttribute&&t.getAttribute("data-sw-f")){
+    var i=parseInt(t.getAttribute("data-sw-i"),10), f=t.getAttribute("data-sw-f");
+    if(swManholes[i]) swManholes[i][f]=t.value;
+    swCompute();
+  }
+});
+$("swMhBody").addEventListener("click",function(e){
+  var t=e.target;
+  while(t&&t!==$("swMhBody")&&!(t.getAttribute&&t.getAttribute("data-sw-del"))) t=t.parentNode;
+  if(t&&t.getAttribute&&t.getAttribute("data-sw-del")!=null){
+    var i=parseInt(t.getAttribute("data-sw-del"),10);
+    if(swManholes.length>1){ swManholes.splice(i,1); swRenderMh(); swCompute(); }
+  }
+});
+$("swAddMh").addEventListener("click",function(){
+  var prefix=$("swPrefix").value.trim()||"M";
+  swManholes.push({name:prefix+(swManholes.length+1), dist:"", ground:""});
+  swRenderMh(); swCompute();
+  var inputs=$("swMhBody").querySelectorAll('input[data-sw-f="dist"]');
+  if(inputs.length) inputs[inputs.length-1].focus();
+});
 $("swDemo").addEventListener("click",function(){
   $("swDia").value="300"; $("swSlopeMode").value="code";
-  $("swPrefix").value="M"; $("swStartInv").value="45.200";
-  $("swDistMode").value="fixed"; $("swDist").value="40"; $("swSegs").value="4";
-  $("swGroundList").value="48.50، 48.35، 48.10، 47.90، 47.75";
-  swMsg("مثال جاهز: خط صرف قطر ٣٠٠ مم بأقل ميل بالكود (٠٫٢٢٪ = 1 : 455)، قاع البداية 45.200، وأربع وصلات × ٤٠ متر — قاع آخر منهول بيطلع 44.848 وسرعة الامتلاء ٠٫٦٤ م/ث ✓ فوق سرعة التنظيف الذاتي.");
+  $("swPrefix").value="M"; $("swStartInv").value="45.200"; $("swBedDepth").value="0.10";
+  $("swBenchLevel").value="48.000"; $("swBenchReading").value="1.250";
+  swManholes=[
+    {name:"M1", dist:"", ground:"48.50"},
+    {name:"M2", dist:"40", ground:"48.35"},
+    {name:"M3", dist:"40", ground:"48.10"},
+    {name:"M4", dist:"40", ground:"47.90"},
+    {name:"M5", dist:"40", ground:"47.75"}
+  ];
+  swRenderMh();
+  swMsg("مثال جاهز: خط صرف قطر ٣٠٠ مم بأقل ميل بالكود (٠٫٢٢٪ = 1 : 455)، قاع البداية 45.200، وخمسة مناهل بمسافات ٤٠ متر ومناسيب أرض يدوية — قاع آخر منهول بيطلع 44.848 وقاع حفره 44.748 (تحت الـ Invert بـ ٠٫١٠ م)، ومنسوب سطح الميزان من الروبير 48.000 وقراءة 1.250 بيطلع 49.250.");
   swCompute();
 });
 $("swReset").addEventListener("click",function(){
   $("swDia").value="300"; $("swDiaCustom").value=""; $("swSlopeMode").value="code";
   $("swSlopePct").value=""; $("swSlopeRatio").value="";
-  $("swPrefix").value="M"; $("swStartInv").value="";
-  $("swDistMode").value="fixed"; $("swDist").value=""; $("swSegs").value=""; $("swDistList").value=""; $("swGroundList").value="";
+  $("swPrefix").value="M"; $("swStartInv").value=""; $("swBedDepth").value="0.10";
+  $("swBenchLevel").value=""; $("swBenchReading").value="";
+  swManholes=[{name:"M1", dist:"", ground:""},{name:"M2", dist:"", ground:""}];
+  swRenderMh();
   swMsg(""); swCompute();
 });
+swRenderMh();
 swCompute();
 
 /* ---------- PDF report export: a detailed sheet for every leveling job ---------- */
@@ -4065,30 +5351,20 @@ $("pdfClose").addEventListener("click",closeSheet);
 $("pdfOverlay").addEventListener("click",function(ev){ if(ev.target===$("pdfOverlay")) closeSheet(); });
 
 function downloadBlob(blob, name){
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement("a"); a.href=url; a.download=name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  return saveFileEverywhere(blob,name);
 }
-/* Save a file onto the phone itself: prefer the system share/save sheet with the
-   actual file (lets the user store it in Files/Downloads), and fall back to a
-   direct download into the Downloads folder when sharing files isn't supported.
-   Resolves to "shared" | "downloaded" | "cancelled". */
+/* Save a file onto the phone itself, through the same pipeline as every other
+   export: native app storage (Capacitor Filesystem) first, then the system
+   share/save sheet with the actual file, then a plain browser download.
+   Resolves to "native" | "shared" | "downloaded" | "cancelled" | "failed". */
 function saveToPhone(blob, filename){
-  var file=null;
-  try{ file=new File([blob],filename,{type:blob.type||"application/octet-stream",lastModified:Date.now()}); }catch(e){ file=null; }
-  if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
-    return navigator.share({files:[file],title:filename}).then(function(){ return "shared"; },function(err){
-      if(err && err.name==="AbortError") return "cancelled";
-      downloadBlob(blob,filename); return "downloaded";
-    });
-  }
-  downloadBlob(blob,filename);
-  return Promise.resolve("downloaded");
+  return saveFileEverywhere(blob, filename);
 }
 function savedMsg(st, how, what){
-  if(how==="shared") st.textContent="✔ اتبعت "+what+" لجهازك — لو اخترت «حفظ في الملفات» أو «التنزيلات» من القائمة اللي ظهرت هتلاقيه محفوظ في هاتفك.";
+  if(how==="native") st.textContent="✔ اتحفظ "+what+" على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات.";
+  else if(how==="shared") st.textContent="✔ اتبعت "+what+" لجهازك — لو اخترت «حفظ في الملفات» أو «التنزيلات» من القائمة اللي ظهرت هتلاقيه محفوظ في هاتفك.";
   else if(how==="cancelled") st.textContent="اتلغى الحفظ من القائمة — دوس زر الحفظ تاني لما تكون جاهز.";
+  else if(how==="failed") st.textContent="⚠ الحفظ ما كمّلش — جرّب تاني، ولو فضلت المشكلة جرّب تحفظ نسخة الطباعة (HTML) بدلاً منها.";
   else st.textContent="✔ اتحفظ "+what+" في هاتفك — هتلاقيه في مجلد التنزيلات (Downloads).";
 }
 $("pdfHtml").addEventListener("click",function(){
@@ -4104,6 +5380,8 @@ $("pdfHtml").addEventListener("click",function(){
     +'.sheet .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.sheet .kv>div{background:#f4f6f2;border:1px solid #dde3da;border-radius:8px;padding:8px 12px}.sheet .kv .k{font-size:.8rem;color:#5d6a63;font-weight:700}.sheet .kv .v{font-size:1.08rem;font-weight:900}'
     +'.sheet .note{font-size:.86rem;color:#44524a;margin-top:10px;line-height:1.7}.sheet img.sh-img{width:100%;height:auto;border:1px solid #cfd4cc;border-radius:8px;margin-top:8px}'
     +'.sheet .sh-foot{border-top:1.5px solid #d9d4c4;margin-top:20px;padding-top:8px;font-size:.8rem;color:#5d6a63;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.sheet .hl-row td{background:#fdf3e0;font-weight:800}'
+    +'.sheet .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 2px}.sheet .stat{background:#f4f6f2;border:1px solid #dde3da;border-radius:8px;padding:8px 12px}.sheet .stat .k{font-size:.8rem;color:#5d6a63;font-weight:700}.sheet .stat .v{font-size:1.08rem;font-weight:900}.sheet .stat.hl{background:#fdf3e0;border-color:#ecd9ac}'
+    +'.sheet .steps{margin-top:12px;font-size:.9rem;line-height:1.85;color:#2a352e}.sheet .steps .steps-t{font-weight:900;color:#0e6b4f}.sheet .steps ol{margin:6px 0 0;padding-right:22px}.sheet .formula{font-size:.9rem;color:#44524a;margin-top:8px;line-height:1.7}'
     +'@media print{.sheet{padding:6px}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div></body></html>';
   var st=$("pdfStatus");
   st.textContent="جارٍ تجهيز نسخة الطباعة لحفظها في هاتفك…";
@@ -4113,19 +5391,75 @@ $("pdfHtml").addEventListener("click",function(){
     if(how==="downloaded") st.textContent+=" افتحه من التنزيلات في أي وقت للطباعة أو تحويله PDF.";
   });
 });
+/* رسم ورقة الشغل على كانفس من غير html2canvas: بيحوّل الورقة لصورة SVG
+   (foreignObject) بعد ما يدمج الستايل المحسوب لكل عنصر فيها، والمتصفح نفسه
+   بيرسمها على كانفس في نفس سياق الصفحة.
+   الطريق ده هو اللي بيشتغل جوه معاينة التطبيق (iframe معزول Sandbox من غير
+   allow-same-origin): هناك html2canvas بيضرب SecurityError لأنه بينسخ الورقة
+   جوه iframe وسيط والمتصفح بيمنعه يقرا مستند النسخة دي (أصل معزول "null")،
+   فكان التصدير بيقف برسالة «حصلت مشكلة أثناء توليد الـ PDF» حتى على الكمبيوتر. */
+function sheetToCanvasSvg(sheet){
+  return new Promise(function(resolve,reject){
+    var scale=2;
+    var w=sheet.scrollWidth, h=sheet.scrollHeight;
+    if(!w||!h){ reject(new Error("الورقة فاضية")); return; }
+    var clone=sheet.cloneNode(true);
+    var src=[sheet].concat(Array.prototype.slice.call(sheet.querySelectorAll("*")));
+    var dst=[clone].concat(Array.prototype.slice.call(clone.querySelectorAll("*")));
+    for(var i=0;i<src.length&&i<dst.length;i++){
+      /* الستايل المحسوب بيتجمع خاصية خاصية — cssText بتاعة الستايل المحسوب
+         فاضية في كروم فمش بتنفع لوحدها */
+      var cs=window.getComputedStyle(src[i]), txt="";
+      for(var j=0;j<cs.length;j++){ var p=cs[j]; txt+=p+":"+cs.getPropertyValue(p)+";"; }
+      dst[i].setAttribute("style",txt);
+    }
+    clone.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+    clone.style.margin="0";
+    clone.style.maxWidth="none";
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+      +'<foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'
+      + new XMLSerializer().serializeToString(clone)
+      +'</foreignObject></svg>';
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var cv=document.createElement("canvas");
+        cv.width=Math.round(w*scale); cv.height=Math.round(h*scale);
+        var cx=cv.getContext("2d");
+        cx.fillStyle="#ffffff"; cx.fillRect(0,0,cv.width,cv.height);
+        cx.drawImage(img,0,0,cv.width,cv.height);
+        resolve(cv);
+      }catch(e){ reject(e); }
+    };
+    img.onerror=function(){ reject(new Error("تعذّر رسم الورقة")); };
+    /* رابط data مش blob: صورة الـ SVG من رابط blob بتعلّم الكانفس (tainted)
+       في الأصل المعزول فالمتصفح بيمنع تصديرها، أما من رابط data فبترسم نضيفة */
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  });
+}
+/* html2canvas هو الطريق الأساسي، وأي فشل فيه (بيئة معزولة، ستايل مش مدعوم…)
+   بينقل تلقائي لطريق الـ SVG اللي فوق بدل ما التصدير يقف */
+function renderSheetCanvas(sheet){
+  if(window.html2canvas){
+    return window.html2canvas(sheet,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false}).catch(function(){
+      return sheetToCanvasSvg(sheet);
+    });
+  }
+  return sheetToCanvasSvg(sheet);
+}
 $("pdfDownload").addEventListener("click",function(){
   var st=$("pdfStatus");
-  if(!pdfLibsReady()){
+  if(!pdfLibsReady()&&!pdfJsReady()){
     st.textContent="جارٍ تحميل مكتبة الـ PDF…";
     ensurePdfLibs(function(ok){
-      if(ok)$("pdfDownload").click();
+      if(ok||pdfJsReady())$("pdfDownload").click();
       else st.textContent="مكتبة توليد الـ PDF لم تُحمَّل (تحقق من اتصال الإنترنت) — استخدم زر «حفظ نسخة للطباعة (HTML) في الهاتف» بدلاً منها.";
     });
     return;
   }
   st.textContent="جارٍ تجهيز ملف الـ PDF لحفظه في هاتفك…";
   var sheet=$("pdfSheet");
-  window.html2canvas(sheet,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false}).then(function(canvas){
+  renderSheetCanvas(sheet).then(function(canvas){
     var jsPDF=window.jspdf.jsPDF;
     var pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
     var pageW=210, pageH=297, margin=10;
@@ -4143,7 +5477,7 @@ $("pdfDownload").addEventListener("click",function(){
     saveToPhone(blob, pdfFileBase+".pdf").then(function(how){
       if(how==="cancelled"){ savedMsg(st,how,""); return; }
       savedMsg(st,how,"ملف الـ PDF");
-      st.textContent+=" ("+page+(page===1?" صفحة":" صفحات")+")";
+      if(how!=="failed") st.textContent+=" ("+page+(page===1?" صفحة":" صفحات")+")";
     });
   }).catch(function(){
     st.textContent="حصلت مشكلة أثناء توليد الـ PDF — جرّب زر «حفظ نسخة للطباعة (HTML) في الهاتف» بدلاً منه.";
@@ -4160,17 +5494,17 @@ function svReport(){
     +kv("اسم نقطة الروبير",bmName)
     +kv("منسوب الروبير (م)",fmt(num("svBmElev"),3))
     +kv("القراءة على الروبير BS (م)",fmt(num("svBmBS"),3))
-    +kv("سطح الميزان HI (م)",fmt(hi,3))
+    +kv("منسوب سطح الميزان HI (م)",fmt(hi,3))
     +kv("عدد النقاط المقروءة",String(svPts.length))
     +'</div>'
     +'<h2>جدول النقاط والمناسيب</h2>'
-    +'<table><thead><tr><th>#</th><th>اسم النقطة</th><th class="num">قراءة القامة (م)</th><th class="num">المنسوب (م)</th></tr></thead><tbody>'
+    +'<table><thead><tr><th>#</th><th>اسم النقطة</th><th class="num">قراءة القامة (م)</th><th class="num">منسوب النقطة (م)</th></tr></thead><tbody>'
     +'<tr class="hl-row"><td class="num">—</td><td>'+escH(bmName)+' (الروبير)</td><td class="num">'+fmt(num("svBmBS"),3)+'</td><td class="num">'+fmt(num("svBmElev"),3)+'</td></tr>';
   svPts.forEach(function(p,i){
     body+='<tr><td class="num">'+(i+1)+'</td><td>'+escH(p.name)+'</td><td class="num">'+fmt(p.reading,3)+'</td><td class="num">'+fmt(hi-p.reading,3)+'</td></tr>';
   });
   body+='</tbody></table>'
-    +'<p class="note">طريقة الحساب: سطح الميزان = منسوب الروبير + القراءة الخلفية عليه = '+fmt(num("svBmElev"),3)+' + '+fmt(num("svBmBS"),3)+' = '+fmt(hi,3)+' م. ومنسوب أي نقطة = سطح الميزان − قراءتها.</p>';
+    +'<p class="note">طريقة الحساب: منسوب سطح الميزان = منسوب الروبير + القراءة الخلفية عليه = '+fmt(num("svBmElev"),3)+' + '+fmt(num("svBmBS"),3)+' = '+fmt(hi,3)+' م. ومنسوب النقطة = منسوب سطح الميزان − قراءتها.</p>';
   openSheet("ورقة ميزانية سريعة — سطح ميزان واحد", body, "elderwy-quick-leveling");
 }
 $("svPdf").addEventListener("click",svReport);
@@ -4179,41 +5513,53 @@ $("svPdf").addEventListener("click",svReport);
 function lvlReport(){
   var bm=num("bmElev"); if(bm===null)bm=0;
   var rows=lvlBody.querySelectorAll("tr");
-  var data=[], elev=bm, hi=null, sumBS=0, sumFS=0, lastElev=null, anyBS=false;
+  var data=[], hi=null, sumBS=0, sumFS=0, tpElev=null, anyBS=false, isCount=0;
   rows.forEach(function(r,i){
     var name=r.querySelector(".ls").value.trim()||("محطة "+(i+1));
-    var bsV=r.querySelector(".lbs").value, fsV=r.querySelector(".lfs").value;
-    var bs=parseFloat(bsV), fs=parseFloat(fsV);
+    var bs=parseFloat(r.querySelector(".lbs").value),
+        isv=parseFloat(r.querySelector(".lis").value),
+        fs=parseFloat(r.querySelector(".lfs").value);
+    if(i===0){ isv=NaN; fs=NaN; } /* first point: backsight only */
+    if(i===rows.length-1&&i>0){ bs=NaN; isv=NaN; } /* last point: foresight only */
     var rowHi=null, rowEl=null;
     if(i===0){
-      rowEl=elev; lastElev=elev;
-      if(!isNaN(bs)){ hi=elev+bs; sumBS+=bs; anyBS=true; rowHi=hi; }
+      rowEl=bm; tpElev=bm;
+      if(!isNaN(bs)){ hi=bm+bs; sumBS+=bs; anyBS=true; rowHi=hi; }
     } else {
-      if(!isNaN(fs)&&hi!==null){ elev=hi-fs; rowEl=elev; lastElev=elev; sumFS+=fs; }
-      if(!isNaN(bs)&&rowEl!==null){ hi=elev+bs; sumBS+=bs; anyBS=true; rowHi=hi; }
+      if(!isNaN(fs)&&hi!==null){ rowEl=hi-fs; sumFS+=fs; tpElev=rowEl; }
+      else if(!isNaN(isv)&&hi!==null){ rowEl=hi-isv; isCount++; }
+      if(!isNaN(bs)){
+        /* Turning point (same rule as the on-screen table): the point's
+           level comes from the old HI — this row's FS, or carried from the
+           FS row above when the TP is written on two rows — and the new
+           HI = that level + the BS; later levels use the new HI. */
+        var base=(rowEl!==null)?rowEl:tpElev;
+        if(base!==null){ rowEl=base; hi=base+bs; sumBS+=bs; anyBS=true; rowHi=hi; }
+      }
     }
-    data.push({name:name, bs:isNaN(bs)?null:bs, fs:isNaN(fs)?null:fs, hi:rowHi, el:rowEl});
+    data.push({name:name, bs:isNaN(bs)?null:bs, isv:isNaN(isv)?null:isv, fs:isNaN(fs)?null:fs, hi:rowHi, el:rowEl});
   });
-  if(!anyBS||lastElev===null){
+  if(!anyBS||tpElev===null){
     $("lvlOut").innerHTML='<p class="empty-note">اكتب قراءات الميزانية الأول (خلفية BS على الأقل) قبل تصدير ورقة الـ PDF.</p>';
     return;
   }
-  var check=sumBS-sumFS, expected=lastElev-bm;
+  var check=sumBS-sumFS, expected=tpElev-bm;
   var body='<h2>بيانات الميزانية</h2><div class="kv">'
     +kv("منسوب الروبير BM (م)",fmt(bm,3))
     +kv("عدد المحطات",String(data.length))
+    +kv("عدد النقاط الوسيطة (متوسطات)",String(isCount))
     +kv("مجموع الخلفيات ΣBS (م)",fmt(sumBS,3))
     +kv("مجموع الأماميات ΣFS (م)",fmt(sumFS,3))
-    +kv("منسوب آخر نقطة (م)",fmt(lastElev,3))
+    +kv("منسوب نقطة الإغلاق (م)",fmt(tpElev,3))
     +'</div>'
-    +'<h2>جدول الميزانية — طريقة ارتفاع الجهاز</h2>'
-    +'<table><thead><tr><th>المحطة</th><th class="num">خلفية BS (م)</th><th class="num">أمامية FS (م)</th><th class="num">ارتفاع الجهاز HI (م)</th><th class="num">المنسوب (م)</th></tr></thead><tbody>';
+    +'<h2>جدول تحقيق الميزانية — طريقة منسوب سطح الميزان</h2>'
+    +'<table><thead><tr><th>المحطة</th><th class="num">خلفية BS (م)</th><th class="num">متوسطة IS (م)</th><th class="num">أمامية FS (م)</th><th class="num">منسوب سطح الميزان HI (م)</th><th class="num">منسوب النقطة (م)</th></tr></thead><tbody>';
   data.forEach(function(d){
-    body+='<tr><td>'+escH(d.name)+'</td><td class="num">'+(d.bs===null?"—":fmt(d.bs,3))+'</td><td class="num">'+(d.fs===null?"—":fmt(d.fs,3))+'</td><td class="num">'+(d.hi===null?"—":fmt(d.hi,3))+'</td><td class="num">'+(d.el===null?"—":fmt(d.el,3))+'</td></tr>';
+    body+='<tr><td>'+escH(d.name)+'</td><td class="num">'+(d.bs===null?"—":fmt(d.bs,3))+'</td><td class="num">'+(d.isv===null?"—":fmt(d.isv,3))+'</td><td class="num">'+(d.fs===null?"—":fmt(d.fs,3))+'</td><td class="num">'+(d.hi===null?"—":fmt(d.hi,3))+'</td><td class="num">'+(d.el===null?"—":fmt(d.el,3))+'</td></tr>';
   });
   body+='</tbody></table>'
-    +'<p class="note">التحقق الحسابي: ΣBS − ΣFS = '+fmt(check,3)+' م ، وفرق منسوب آخر نقطة عن الروبير = '+fmt(expected,3)+' م — '+(Math.abs(check-expected)<0.0005?'القيمتان متطابقتان ✓ والحساب سليم.':'القيمتان غير متطابقتين — راجع الإدخال.')+' المعادلات: ارتفاع الجهاز = منسوب النقطة + الخلفية ، ومنسوب النقطة التالية = ارتفاع الجهاز − الأمامية.</p>';
-  openSheet("ورقة جدول الميزانية الكامل — طريقة ارتفاع الجهاز", body, "elderwy-leveling-table");
+    +'<p class="note">التحقق الحسابي (تقفيل الميزانية): ΣBS − ΣFS = '+fmt(check,3)+' م ، وفرق منسوب نقطة الإغلاق عن الروبير = '+fmt(expected,3)+' م — '+(Math.abs(check-expected)<0.0005?'القيمتان متطابقتان ✓ والحساب سليم.':'القيمتان غير متطابقتين — راجع الإدخال.')+' المعادلات: منسوب سطح الميزان = منسوب النقطة + الخلفية ، ومنسوب نقطة الدوران أو الإغلاق = منسوب سطح الميزان − الأمامية ، ومنسوب النقطة الوسيطة = منسوب سطح الميزان − المتوسطة. وعند نقطة الدوران: منسوب النقطة يأتي من منسوب سطح الميزان القديم (القديم − الأمامية)، ومنسوب سطح الميزان الجديد = منسوب نفس النقطة + الخلفية، وكل المناسيب التالية تُحسب من منسوب سطح الميزان الجديد — ونقطة الدوران قد تُكتب في صف واحد (أمامية وخلفية معاً) أو في صفين متتاليين بنفس الاسم (صف أمامية ثم صف خلفية). النقاط الوسيطة (متوسطات IS) مفيش عندها نقاط دوران، فقراءاتها لا تدخل في مجموع الأماميات ولا في التحقق الحسابي. أول نقطة في الجدول خلفية BS فقط وآخر نقطة أمامية FS فقط.</p>';
+  openSheet("ورقة تحقيق ميزانية — طريقة منسوب سطح الميزان", body, "elderwy-leveling-table");
 }
 $("lvlPdf").addEventListener("click",lvlReport);
 
@@ -4252,7 +5598,7 @@ function grReport(){
     +kv("اسم نقطة الروبير",bmName)
     +kv("منسوب الروبير (م)",fmt(num("grBmElev"),3))
     +kv("القراءة على الروبير BS (م)",fmt(num("grBmBS"),3))
-    +kv("سطح الميزان HI (م)",fmt(hi,3))
+    +kv("منسوب سطح الميزان HI (م)",fmt(hi,3))
     +kv("أبعاد الشبكة",rows+" صف × "+cols+" عمود")
     +kv("المسافة بين النقاط X (م)",fmt(dx,2))
     +kv("المسافة بين الصفوف Y (م)",fmt(dy,2))
@@ -4287,7 +5633,7 @@ function grReport(){
   if(cv&&cv.style.display!=="none"){
     try{ body+='<h2>رسم الشبكة (الأصفر = حفر ، الأخضر = ردم)</h2><img class="sh-img" alt="رسم الشبكة وخلايا الحفر والردم" src="'+cv.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: منسوب الأرض عند أي نقطة = سطح الميزان − قراءتها ، وعمق الحفر = منسوب الأرض − المنسوب الإنشائي (الموجب حفر والسالب ردم). حجم كل خلية بطريقة متوسط الأركان الأربعة، وفي الخلايا المختلطة يتوزع الحجم بين الحفر والردم بنسبة مجموع أعماق كل منهما.</p>';
+  body+='<p class="note">طريقة الحساب: منسوب الأرض عند أي نقطة = منسوب سطح الميزان − قراءتها ، وعمق الحفر = منسوب الأرض − المنسوب الإنشائي (الموجب حفر والسالب ردم). حجم كل خلية بطريقة متوسط الأركان الأربعة، وفي الخلايا المختلطة يتوزع الحجم بين الحفر والردم بنسبة مجموع أعماق كل منهما.</p>';
   openSheet("ورقة الميزانية الشبكية — حجوم الحفر والردم", body, "elderwy-grid-leveling");
 }
 $("grPdf").addEventListener("click",grReport);
@@ -4295,58 +5641,358 @@ $("grPdf").addEventListener("click",grReport);
 /* --- Sewer slope line report --- */
 function swReport(){
   var d=swDiaMM(), S=swSlopeFrac(), startInv=num("swStartInv");
-  var dists=[];
-  if($("swDistMode").value==="fixed"){
-    var dd=num("swDist"), n=parseInt($("swSegs").value,10);
-    if(dd!==null&&dd>0&&!isNaN(n)&&n>=1&&n<=200){ for(var i=0;i<n;i++) dists.push(dd); }
-  } else {
-    dists=swParseList("swDistList").filter(function(v){return v>0});
-  }
   if(d===null||d<=0){ swMsg("اختار قطر الماسورة الأول قبل تصدير ورقة الـ PDF."); return; }
   if(S===null){ swMsg("حدّد الميل المستخدم الأول قبل تصدير ورقة الـ PDF."); return; }
-  if(startInv===null){ swMsg("اكتب منسوب قاع الماسورة (Invert) عند أول منهول قبل تصدير ورقة الـ PDF."); return; }
-  if(!dists.length){ swMsg("اكتب المسافات بين المنهولات الأول قبل تصدير ورقة الـ PDF."); return; }
-  var grounds=swParseList("swGroundList");
-  var hasG=grounds.length===dists.length+1;
-  var prefix=$("swPrefix").value.trim()||"M";
-  var rows=[], cum=0, inv=startInv;
-  rows.push({name:prefix+"1", cum:0, inv:inv, drop:0, g:hasG?grounds[0]:null});
-  for(var i2=0;i2<dists.length;i2++){
-    cum+=dists[i2]; inv=startInv-S*cum;
-    rows.push({name:prefix+(i2+2), cum:cum, inv:inv, drop:S*dists[i2], g:hasG?grounds[i2+1]:null});
-  }
-  var dM=d/1000, V=swVelocity(d,S), Q=V*(Math.PI*dM*dM/4);
+  if(startInv===null){ swMsg("اكتب منسوب قاع الماسورة (Invert) عند منهول البداية قبل تصدير ورقة الـ PDF."); return; }
+  var got=swGetRows();
+  if(!got){ swMsg("أضف المنهولات واكتب مسافة كل منهول من اللي قبله الأول قبل تصدير ورقة الـ PDF."); return; }
+  var rows=got.rows, cum=got.cum, bed=got.bed, HI=got.HI;
+  var dM=d/1000;
+  rows.forEach(function(rw){ rw.crown=rw.inv+dM; });
+  var lastInv=rows[rows.length-1].inv;
+  var V=swVelocity(d,S), Q=V*(Math.PI*dM*dM/4);
   var minP=swMinSlopePct(d), usedP=S*100;
-  var slopeModeTxt=$("swSlopeMode").value==="code"?"أقل ميل بالكود المصري":"ميل مخصص";
+  var slopeModeTxt=$("swSlopeMode").value==="code"?"الميل بالكود المصري — أقل ميل مسموح للقطر":"الميل اليدوي — مكتوب يدوياً";
+  var benchLevel=num("swBenchLevel"), benchReading=num("swBenchReading");
   var body='<h2>بيانات الخط</h2><div class="kv">'
     +kv("قطر الماسورة (مم)",fmt(d,0))
     +kv("وضع الميل",slopeModeTxt)
     +kv("الميل المستخدم (%)",fmt(usedP,3)+"  (1 : "+fmt(100/usedP,0)+")")
     +kv("أقل ميل بالكود لهذا القطر (%)",fmt(minP,3)+(SW_CODE[d]?" — من جدول الكود (١٤/١)":" — محسوب بمعادلة ماننج"))
     +kv("منسوب قاع البداية Invert (م)",fmt(startInv,3))
+    +kv("سمك الفرشة تحت الـ Invert (م)",fmt(bed,2))
     +kv("عدد المنهولات",String(rows.length))
     +kv("الطول الكلي للخط (م)",fmt(cum,2))
     +kv("الهبوط الكلي على الخط (م)",fmt(S*cum,3))
-    +kv("منسوب القاع عند آخر منهول (م)",fmt(inv,3))
+    +kv("منسوب القاع عند آخر منهول (م)",fmt(lastInv,3))
+    +kv("قاع الحفر عند آخر منهول (م)",fmt(lastInv-bed,3))
     +kv("سرعة السريان عند الامتلاء (م/ث)",fmt(V,2))
     +kv("التصرف عند الامتلاء (لتر/ث)",fmt(Q*1000,1))
     +'</div>'
+    +'<h2>منسوب سطح الميزان HI</h2><div class="kv">'
+    +(benchLevel===null?kv("منسوب الروبير (م)","— لم يُدخل"):kv("منسوب الروبير (م)",fmt(benchLevel,3)))
+    +(benchReading===null?kv("قراءة القامة على الروبير BS (م)","— لم تُدخل"):kv("قراءة القامة على الروبير BS (م)",fmt(benchReading,3)))
+    +(HI===null?kv("منسوب سطح الميزان HI (م)","—"):kv("منسوب سطح الميزان HI (م)",fmt(HI,3)))
+    +'</div>'
+    +'<p class="note">منسوب سطح الميزان HI = منسوب الروبير + قراءة القامة عليه، وقراءة القامة المتوقعة على الأرض الطبيعية عند كل منهول = HI − منسوب الأرض الطبيعية عنده.</p>'
     +(usedP<minP-1e-9?'<p class="note">⚠ تنبيه: الميل المستخدم أقل من الحد الأدنى بالكود المصري لهذا القطر — سرعة السريان ستقل عن سرعة التنظيف الذاتي (٠٫٦١ م/ث) والرواسب قد تتراكم في الخط.</p>':"")
     +'<h2>جدول المنهولات والمناسيب</h2>'
-    +'<table><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب الأرض (م)</th><th class="num">عمق القاع تحت الأرض (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th></tr></thead><tbody>';
+    +'<table><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">قاع الحفر (م)</th><th class="num">عمق الحفر (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th><th class="num">قراءة القامة على الأرض (م)</th></tr></thead><tbody>';
   rows.forEach(function(rw){
-    var crown=rw.inv+dM;
-    body+='<tr><td>'+escH(rw.name)+'</td><td class="num">'+fmt(rw.cum,2)+'</td><td class="num">'+fmt(rw.inv,3)+'</td><td class="num">'+(rw.drop?fmt(rw.drop,3):"—")+'</td><td class="num">'+(rw.g===null?"—":fmt(rw.g,3))+'</td><td class="num">'+(rw.g===null?"—":fmt(rw.g-rw.inv,3))+'</td><td class="num">'+fmt(crown,3)+'</td><td class="num">'+(rw.g===null?"—":fmt(rw.g-crown,3))+'</td></tr>';
+    body+='<tr><td>'+escH(rw.name)+'</td><td class="num">'+fmt(rw.cum,2)+'</td><td class="num">'+(rw.g===null?"—":fmt(rw.g,3))+'</td><td class="num">'+fmt(rw.inv,3)+'</td><td class="num">'+fmt(rw.exc,3)+'</td><td class="num">'+(rw.depthExc===null?"—":fmt(rw.depthExc,3))+'</td><td class="num">'+(rw.drop?fmt(rw.drop,3):"—")+'</td><td class="num">'+fmt(rw.crown,3)+'</td><td class="num">'+(rw.g===null?"—":fmt(rw.g-rw.crown,3))+'</td><td class="num">'+(rw.reading===null?"—":fmt(rw.reading,3))+'</td></tr>';
   });
   body+='</tbody></table>';
   var cv2=$("swCanvas");
   if(cv2&&cv2.style.display!=="none"){
     try{ body+='<h2>البروفيل الطولي للخط</h2><img class="sh-img" alt="رسم البروفيل الطولي لخط الصرف" src="'+cv2.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: منسوب القاع عند أي منهول = منسوب قاع البداية − الميل × المسافة التراكمية من البداية. سرعة السريان عند الامتلاء بمعادلة ماننج (n = 0.013 ، R = القطر ÷ ٤ عند الامتلاء الكامل) ، والتصرف = السرعة × مساحة المقطع. أقل ميل بالكود المصري من جدول (١٤/١) «أقل ميل لمواسير الصرف الصحي» — أسس تصميم وتخطيط شبكات تجميع مياه الصرف الصحي بالانحدار.</p>';
+  body+='<p class="note">طريقة الحساب: منسوب القاع (Invert) عند أي منهول = منسوب قاع البداية − الميل × المسافة التراكمية من البداية. قاع الحفر = الـ Invert − '+fmt(bed,2)+' م (سمك الفرشة تحت الماسورة)، وعمق الحفر = منسوب الأرض الطبيعية − قاع الحفر. سرعة السريان عند الامتلاء بمعادلة ماننج (n = 0.013 ، R = القطر ÷ ٤ عند الامتلاء الكامل) ، والتصرف = السرعة × مساحة المقطع. أقل ميل بالكود المصري من جدول (١٤/١) «أقل ميل لمواسير الصرف الصحي» — أسس تصميم وتخطيط شبكات تجميع مياه الصرف الصحي بالانحدار.</p>';
   openSheet("ورقة مناسيب خط صرف بالميل — الكود المصري", body, "elderwy-sewer-line");
 }
 $("swPdf").addEventListener("click",swReport);
+
+/* ---------- PDF reports for every other calculation tool in the app ----------
+   Same sheet + saver as the leveling reports: every tool that computes a
+   result gets its own detailed results sheet. */
+var REP_SUB="تطبيق المساحة الشامل — ورقة نتائج حسابات";
+var REP_FOOT="المسافات والأطوال بالمتر، والمساحات بالمتر المربع — ما لم يُذكر غير ذلك.";
+
+/* GPS / map board: measured land, saved streets and pinned points */
+function gpsReport(){
+  if(!exportHasData()){
+    $("pathStatus").textContent="مفيش بيانات تتصدّر لسه — قِس حدود أرض، ارسم مسار، أو ثبّت نقطة الأول وبعدين صدّر ورقة الـ PDF.";
+    return;
+  }
+  var c=exportCounts();
+  var body='<h2>ملخص اللوحة</h2><div class="kv">'
+    +kv("عدد الشوارع والمسارات",String(c.streets.length))
+    +kv("نقاط المسارات",String(c.pathPts))
+    +kv("النقاط المثبتة",String(c.pins))
+    +kv("أركان الأرض المقاسة",String(c.land))
+    +'</div>';
+  if(gpsPts.length>=3&&gpsOrigin){
+    var local=gpsPts.map(function(pt){
+      var R=6371000, la=gpsOrigin.lat*Math.PI/180;
+      return {x:(pt.lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(la), y:(pt.lat-gpsOrigin.lat)*Math.PI/180*R};
+    });
+    var r=needCalc(local);
+    body+='<h2>مساحة الأرض المقاسة بالمشي (GPS)</h2><div class="kv">'
+      +kv("المساحة (م²)",fmt(r.area,1))
+      +kv("المحيط (م)",fmt(r.perim,1))
+      +kv("المساحة بالوحدات المصرية",egArea(r.area))
+      +kv("عدد الأركان",String(gpsPts.length))
+      +'</div>';
+  }
+  if(gpsPts.length){
+    body+='<h2>أركان الأرض — خطوط الطول والعرض</h2><table><thead><tr><th>#</th><th class="num">خط العرض</th><th class="num">خط الطول</th></tr></thead><tbody>';
+    gpsPts.forEach(function(p,i){ body+='<tr><td class="num">'+(i+1)+'</td><td class="num">'+fmt(p.lat,8)+'</td><td class="num">'+fmt(p.lon,8)+'</td></tr>'; });
+    body+='</tbody></table>';
+  }
+  if(c.streets.length){
+    body+='<h2>الشوارع والمسارات</h2><table><thead><tr><th>الاسم</th><th class="num">الطول (م)</th><th class="num">عدد النقاط</th></tr></thead><tbody>';
+    c.streets.forEach(function(s){ body+='<tr><td>'+escH(s.name)+(s.current?' (مسار جارٍ)':'')+'</td><td class="num">'+fmt(s.len,1)+'</td><td class="num">'+s.pts.length+'</td></tr>'; });
+    body+='</tbody></table>';
+  }
+  if(pinnedPts.length){
+    body+='<h2>النقاط المثبتة</h2><table><thead><tr><th>الاسم</th><th class="num">خط العرض</th><th class="num">خط الطول</th><th>ملحوظة</th></tr></thead><tbody>';
+    pinnedPts.forEach(function(p){ body+='<tr><td>'+escH(p.name)+'</td><td class="num">'+fmt(p.lat,8)+'</td><td class="num">'+fmt(p.lon,8)+'</td><td>'+escH(p.note||"—")+'</td></tr>'; });
+    body+='</tbody></table>';
+  }
+  if(avgResult){
+    body+='<h2>آخر تثبيت دقيق (توسيط قراءات)</h2><div class="kv">'
+      +kv("خط العرض المتوسّط",fmt(avgResult.lat,8))
+      +kv("خط الطول المتوسّط",fmt(avgResult.lon,8))
+      +kv("الدقة التقديرية (± م)",fmt(avgResult.acc,2))
+      +'</div>';
+  }
+  openSheet("ورقة نتائج الخريطة والقياس بـ GPS", body, "elderwy-gps-board", REP_SUB, "الإحداثيات الجغرافية بالدرجات العشرية (WGS84)، والأطوال بالمتر.");
+}
+$("gpsPdf").addEventListener("click",gpsReport);
+
+/* Land area from coordinates (polygon) */
+function polyReport(){
+  var pts=polyPoints();
+  if(pts.length<3){ $("polyOut").innerHTML='<p class="empty-note">أدخل ٣ نقاط على الأقل بإحداثيات كاملة الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  if($("polyDrawCard").style.display!=="block") polyCalc();
+  var r=needCalc(pts);
+  var body='<h2>نقاط الأرض المدخلة</h2><table><thead><tr><th>النقطة</th><th class="num">E (م)</th><th class="num">N (م)</th></tr></thead><tbody>';
+  pts.forEach(function(p,i){ body+='<tr><td>نقطة '+(i+1)+'</td><td class="num">'+fmt(p.x,3)+'</td><td class="num">'+fmt(p.y,3)+'</td></tr>'; });
+  body+='</tbody></table>'
+    +'<h2>النتائج</h2><div class="kv">'
+    +kv("المساحة (م²)",fmt(r.area,2))
+    +kv("المحيط (م)",fmt(r.perim,2))
+    +kv("المساحة بالوحدات المصرية",egArea(r.area))
+    +kv("المساحة بالهكتار",fmt(r.area/10000,4))
+    +'</div>'
+    +'<h2>أطوال الأضلاع</h2><table><thead><tr><th>الضلع</th><th class="num">الطول (م)</th></tr></thead><tbody>';
+  for(var i=0;i<pts.length;i++){ var j=(i+1)%pts.length; var dx=pts[j].x-pts[i].x, dy=pts[j].y-pts[i].y;
+    body+='<tr><td>ضلع '+(i+1)+' ← '+(j+1)+'</td><td class="num">'+fmt(Math.sqrt(dx*dx+dy*dy),2)+'</td></tr>'; }
+  body+='</tbody></table>';
+  try{ body+='<h2>رسم الشكل</h2><img class="sh-img" alt="رسم شكل الأرض من إحداثياتها" src="'+$("polyCanvas").toDataURL("image/png")+'">'; }catch(e){}
+  openSheet("ورقة مساحة أرض من الإحداثيات", body, "elderwy-polygon-area", REP_SUB, REP_FOOT);
+}
+$("polyPdf").addEventListener("click",polyReport);
+
+/* Inverse: distance & bearing between two plane points */
+function invReport(){
+  var e1=num("invE1"),n1=num("invN1"),e2=num("invE2"),n2=num("invN2");
+  if(e1===null||n1===null||e2===null||n2===null){ $("invOut").innerHTML='<p class="empty-note">أدخل إحداثيات النقطتين كاملة الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var dE=e2-e1,dN=n2-n1,dist=Math.sqrt(dE*dE+dN*dN);
+  var az=Math.atan2(dE,dN)*180/Math.PI; if(az<0)az+=360;
+  var quad=dE>=0?(dN>=0?"شمال شرق":"جنوب شرق"):(dN>=0?"شمال غرب":"جنوب غرب");
+  var body='<h2>النقطتان</h2><div class="kv">'
+    +kv("نقطة ١ — E",fmt(e1,3))+kv("نقطة ١ — N",fmt(n1,3))
+    +kv("نقطة ٢ — E",fmt(e2,3))+kv("نقطة ٢ — N",fmt(n2,3))
+    +'</div><h2>النتيجة</h2><div class="kv">'
+    +kv("المسافة الأفقية (م)",fmt(dist,3))
+    +kv("الانحراف (السمت)",toDMS(az))
+    +kv("السمت بالدرجات العشرية (°)",fmt(az,4))
+    +kv("فرق الشرقيات ΔE (م)",fmt(dE,3))
+    +kv("فرق الشماليات ΔN (م)",fmt(dN,3))
+    +kv("الاتجاه العام",quad)
+    +'</div>';
+  openSheet("ورقة المسافة والانحراف بين نقطتين", body, "elderwy-inverse", REP_SUB, REP_FOOT);
+}
+$("invPdf").addEventListener("click",invReport);
+
+/* Haversine: distance between two geographic points */
+function hvReport(){
+  var la1=num("hvLat1"),lo1=num("hvLon1"),la2=num("hvLat2"),lo2=num("hvLon2");
+  if(la1===null||lo1===null||la2===null||lo2===null){ $("hvOut").innerHTML='<p class="empty-note">أدخل خطوط الطول والعرض للنقطتين الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var R=6371, dLa=(la2-la1)*Math.PI/180, dLo=(lo2-lo1)*Math.PI/180;
+  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  var km=2*R*Math.asin(Math.sqrt(a));
+  var brg=Math.atan2(Math.sin(dLo)*Math.cos(la2*Math.PI/180),Math.cos(la1*Math.PI/180)*Math.sin(la2*Math.PI/180)-Math.sin(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.cos(dLo))*180/Math.PI;
+  if(brg<0)brg+=360;
+  var dirs=["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"];
+  var dir=dirs[Math.round(brg/45)%8];
+  var body='<h2>النقطتان</h2><div class="kv">'
+    +kv("نقطة ١ — خط العرض",fmt(la1,8))+kv("نقطة ١ — خط الطول",fmt(lo1,8))
+    +kv("نقطة ٢ — خط العرض",fmt(la2,8))+kv("نقطة ٢ — خط الطول",fmt(lo2,8))
+    +'</div><h2>النتيجة</h2><div class="kv">'
+    +kv("المسافة (كم)",fmt(km,2))
+    +kv("المسافة بالمتر",fmt(km*1000,0))
+    +kv("اتجاه البوصلة الابتدائي",toDMS(brg))
+    +kv("الاتجاه العام",dir)
+    +'</div>';
+  openSheet("ورقة مسافة بين نقطتين على الخريطة (GPS)", body, "elderwy-gps-distance", REP_SUB, "المسافة على سطح الكرة الأرضية بطريقة هافرساين (نصف قطر الأرض ٦٣٧١ كم).");
+}
+$("hvPdf").addEventListener("click",hvReport);
+
+/* Stakeout: new point from distance & bearing */
+function stReport(){
+  var e=num("stE"),n=num("stN"),dist=num("stDist");
+  var d=num("stBrgD"),m=num("stBrgM")||0,s=num("stBrgS")||0;
+  if(e===null||n===null||dist===null||d===null){ $("stOut").innerHTML='<p class="empty-note">أدخل إحداثيات النقطة المعلومة والمسافة ودرجات الانحراف الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var brg=fromDMS(d,m,s); if(brg<0)brg+=360;
+  var rad=brg*Math.PI/180, dE=dist*Math.sin(rad), dN=dist*Math.cos(rad);
+  var body='<h2>البيانات المدخلة</h2><div class="kv">'
+    +kv("النقطة المعلومة — E",fmt(e,3))+kv("النقطة المعلومة — N",fmt(n,3))
+    +kv("المسافة الأفقية (م)",fmt(dist,3))
+    +kv("الانحراف",toDMS(brg))
+    +'</div><h2>النقطة الجديدة</h2><div class="kv">'
+    +kv("E النقطة الجديدة",fmt(e+dE,3))
+    +kv("N النقطة الجديدة",fmt(n+dN,3))
+    +kv("ΔE (م)",fmt(dE,3))
+    +kv("ΔN (م)",fmt(dN,3))
+    +'</div>';
+  openSheet("ورقة توقيع نقطة جديدة (مسافة وانحراف)", body, "elderwy-stakeout-point", REP_SUB, REP_FOOT);
+}
+$("stPdf").addEventListener("click",stReport);
+
+/* Circle centre from 3 points */
+function ccReport(){
+  if(!ccResult){ $("ccOut").innerHTML='<p class="empty-note">احسب السنتر من النقاط التلاتة الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var r=ccResult;
+  var xs=[num("ccX1"),num("ccX2"),num("ccX3")], ys=[num("ccY1"),num("ccY2"),num("ccY3")];
+  var body='<h2>النقاط التلاتة المدخلة</h2><table><thead><tr><th>النقطة</th><th class="num">X</th><th class="num">Y</th><th class="num">بُعدها عن السنتر (م)</th></tr></thead><tbody>';
+  for(var i=0;i<3;i++){
+    body+='<tr><td>نقطة '+(i+1)+'</td><td class="num">'+fmt(xs[i],3)+'</td><td class="num">'+fmt(ys[i],3)+'</td><td class="num">'+fmt(Math.hypot(xs[i]-r.cx,ys[i]-r.cy),3)+'</td></tr>';
+  }
+  body+='</tbody></table><h2>النتيجة</h2><div class="kv">'
+    +kv("سنتر الدائرة — X",fmt(r.cx,3))
+    +kv("سنتر الدائرة — Y",fmt(r.cy,3))
+    +kv("نصف القطر (م)",fmt(r.r,3))
+    +kv("القطر (م)",fmt(2*r.r,3))
+    +kv("محيط الدائرة (م)",fmt(2*Math.PI*r.r,3))
+    +kv("مساحة الدائرة (م²)",fmt(Math.PI*r.r*r.r,3))
+    +'</div>';
+  openSheet("ورقة سنتر دائرة من ٣ نقاط", body, "elderwy-circle-center", REP_SUB, REP_FOOT);
+}
+$("ccPdf").addEventListener("click",ccReport);
+
+/* Points on a circle boundary */
+function cpReport(){
+  if(!cpLast){ $("cpOut").innerHTML='<p class="empty-note">احسب إحداثيات النقاط على الحدود الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var d=cpLast;
+  var body='<h2>بيانات الدائرة</h2><div class="kv">'
+    +kv("السنتر — X",fmt(d.cx,3))+kv("السنتر — Y",fmt(d.cy,3))
+    +kv("نصف القطر (م)",fmt(d.r,3))
+    +kv("محيط الدائرة الكلي (م)",fmt(2*Math.PI*d.r,3))
+    +kv("سمت نقطة البداية من السنتر (°)",fmt(d.startBrg,3))
+    +kv("اتجاه المشي على الحدود",d.dirTxt)
+    +kv("قياس المسافات",d.modeTxt)
+    +kv("كل مسافة محسوبة من",d.baseTxt)
+    +kv("المسافات المدخلة (م)",d.distsTxt)
+    +'</div>'
+    +'<h2>النقاط على الحدود</h2><table><thead><tr><th>النقطة</th><th class="num">المسافة على الحدود من البداية (م)</th><th class="num">السمت من السنتر</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody>'+d.rowsHtml+'</tbody></table>'
+    +'<div class="kv">'
+    +kv("عدد النقاط على الحدود",String(d.count))
+    +kv("بُعد آخر نقطة على الحدود من البداية (م)",fmt(d.lastArc,3))
+    +'</div>';
+  try{ body+='<h2>رسم الدائرة والنقاط</h2><img class="sh-img" alt="رسم الدائرة والنقاط على حدودها" src="'+$("cpCanvas").toDataURL("image/png")+'">'; }catch(e){}
+  openSheet("ورقة نقاط على حدود دائرة", body, "elderwy-circle-points", REP_SUB, REP_FOOT);
+}
+$("cpPdf").addEventListener("click",cpReport);
+
+/* Divide a line + offsets */
+function ldReport(){
+  if(!ldLast){ $("ldOut").innerHTML='<p class="empty-note">احسب إحداثيات المحطات والأوفست الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var d=ldLast;
+  var body='<h2>بيانات الخط</h2><div class="kv">'
+    +kv("نقطة البداية P1 — X",fmt(d.x1,3))+kv("نقطة البداية P1 — Y",fmt(d.y1,3))
+    +kv("نقطة النهاية P2 — X",fmt(d.x2,3))+kv("نقطة النهاية P2 — Y",fmt(d.y2,3))
+    +kv("طول الخط (م)",fmt(d.L,3))
+    +kv("سمت الخط",toDMS(d.brgDeg))
+    +kv("طريقة التقسيم",d.modeTxt)
+    +kv("أوفست يمين (م)",d.offR>0?fmt(d.offR,2):"بدون")
+    +kv("أوفست شمال (م)",d.offL>0?fmt(d.offL,2):"بدون")
+    +'</div>'
+    +'<h2>المحطات ونقاط الأوفست</h2><table><thead><tr><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody>'+d.rowsHtml+'</tbody></table>'
+    +'<div class="kv">'
+    +kv("عدد المحطات على الخط",String(d.count))
+    +kv("نقاط الأوفست",String(d.offCount))
+    +'</div>';
+  try{ body+='<h2>رسم الخط والمحطات والأوفست</h2><img class="sh-img" alt="رسم الخط والمحطات والأوفست" src="'+$("ldCanvas").toDataURL("image/png")+'">'; }catch(e){}
+  openSheet("ورقة تقسيم خط وأوفست", body, "elderwy-line-division", REP_SUB, REP_FOOT);
+}
+$("ldPdf").addEventListener("click",ldReport);
+
+/* Unit converters: one sheet builder for area / length / volume / weight / angle */
+function convReport(o){
+  var v=num(o.val), sel=$(o.unit);
+  if(v===null){ $(o.out).innerHTML='<p class="empty-note">أدخل قيمة رقمية الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var u=sel.value, base=v*o.units[u];
+  var body='<h2>القيمة المدخلة</h2><div class="kv">'
+    +kv("القيمة",fmtConv(v))
+    +kv("الوحدة المدخلة",o.lbl[u])
+    +'</div>'
+    +'<h2>النتيجة بكل الوحدات</h2><table><thead><tr><th>الوحدة</th><th class="num">القيمة</th></tr></thead><tbody>';
+  Object.keys(o.units).forEach(function(k){
+    body+='<tr'+(k===u?' class="hl-row"':'')+'><td>'+o.lbl[k]+'</td><td class="num">'+fmtConv(base/o.units[k])+'</td></tr>';
+  });
+  body+='</tbody></table>';
+  if(o.extra) body+='<p class="note">'+escH(o.extra(base))+'</p>';
+  openSheet(o.title, body, o.file, REP_SUB, "ورقة تحويل وحدات — كل القيم محسوبة من نفس القيمة المدخلة، والسطر المظلّل هو الوحدة المدخلة.");
+}
+$("areaPdf").addEventListener("click",function(){ convReport({title:"ورقة تحويل وحدات المساحة",file:"elderwy-conv-area",val:"areaVal",unit:"areaUnit",out:"areaOut",units:AREA,lbl:AREA_LBL,extra:function(m2){return "بالتفصيل المصري: "+egArea(m2)}}); });
+$("lenPdf").addEventListener("click",function(){ convReport({title:"ورقة تحويل وحدات الطول",file:"elderwy-conv-length",val:"lenVal",unit:"lenUnit",out:"lenOut",units:LEN,lbl:LEN_LBL}); });
+$("volPdf").addEventListener("click",function(){ convReport({title:"ورقة تحويل وحدات الحجم",file:"elderwy-conv-volume",val:"volVal",unit:"volUnit",out:"volOut",units:VOL,lbl:VOL_LBL}); });
+$("wgtPdf").addEventListener("click",function(){ convReport({title:"ورقة تحويل وحدات الوزن والكتلة",file:"elderwy-conv-weight",val:"wgtVal",unit:"wgtUnit",out:"wgtOut",units:WGT,lbl:WGT_LBL}); });
+$("angPdf").addEventListener("click",function(){ convReport({title:"ورقة تحويل وحدات الزوايا",file:"elderwy-conv-angle",val:"angVal",unit:"angUnit",out:"angOut",units:ANG,lbl:ANG_LBL}); });
+
+/* Decimal degrees <-> DMS */
+function dmsReport(){
+  var dd=num("ddVal"), d=num("dmsD"), m=num("dmsM")||0, s=num("dmsS")||0;
+  var parts="";
+  if(dd!==null) parts+=kv("القيمة العشرية المدخلة",fmt(dd,8))+kv("بالدرجات والدقائق والثواني",toDMS(dd));
+  if(d!==null) parts+=kv("قيمة DMS المدخلة",fmt(d,0)+"° "+fmt(m,0)+"′ "+fmt(s,2)+"″")+kv("بالصيغة العشرية",fmt(fromDMS(d,m,s),8));
+  if(!parts){ $("ddOut").innerHTML='<p class="empty-note">أدخل قيمة عشرية أو درجات على الأقل الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  var body='<h2>التحويلات</h2><div class="kv">'+parts+'</div>';
+  openSheet("ورقة تحويل عشري ⇄ درجات ودقائق وثوانٍ", body, "elderwy-conv-dms", REP_SUB, "ورقة تحويل إحداثيات جغرافية بين الصيغة العشرية وصيغة الدرجات والدقائق والثواني (DMS).");
+}
+$("dmsPdf").addEventListener("click",dmsReport);
+
+/* Advanced calculator: sheet of the session's calculation history */
+function calcReport(){
+  if(!calcHist.length){ calcMsg("اعمل عملية حسابية واحدة على الأقل ودوس «=» الأول — سجل العمليات لسه فاضي."); return; }
+  var body='<h2>سجل العمليات الحسابية</h2><table><thead><tr><th>#</th><th>العملية</th><th class="num">النتيجة</th></tr></thead><tbody>';
+  calcHist.slice().reverse().forEach(function(h,i){
+    body+='<tr><td class="num">'+(i+1)+'</td><td><span class="num">'+escH(calcPretty(h.e))+'</span></td><td class="num">'+escH(calcFmt(h.r))+'</td></tr>';
+  });
+  body+='</tbody></table>'
+    +'<div class="kv">'
+    +kv("وحدة الزوايا الحالية",calcAng)
+    +kv("آخر نتيجة (Ans)",calcFmt(calcAns))
+    +kv("عدد العمليات في السجل",String(calcHist.length))
+    +'</div>';
+  openSheet("ورقة عمليات الآلة الحاسبة المتقدمة", body, "elderwy-calculator", REP_SUB, "ورقة نتائج حسابات — الآلة الحاسبة العلمية والمبرمجة.");
+}
+$("calcPdf").addEventListener("click",calcReport);
+
+/* Surveying-law calculators: the sheet is built from the result the tool
+   already shows on its page (result cards + step-by-step solution). */
+function lwSheet(title,fileBase,sections){
+  var body="", any=false;
+  sections.forEach(function(sec){
+    var el=$(sec.id);
+    if(el&&el.querySelector(".results")){
+      any=true;
+      body+='<h2>'+escH(sec.head)+'</h2>'+el.innerHTML;
+    }
+  });
+  if(!any){
+    var first=$(sections[0].id);
+    if(first) first.innerHTML='<p class="empty-note">احسب الأول من الأداة دي وبعدين دوس زرار الـ PDF — الورقة بتتاخد من النتيجة اللي هتظهر هنا بخطوات حلها.</p>';
+    return;
+  }
+  openSheet(title, body, fileBase, "تطبيق المساحة الشامل — قوانين مساحية وحلول", "الورقة فيها النتيجة وخطوات الحل والقانون المستخدم، زي ما ظهروا في الأداة بالظبط.");
+}
+$("lwUPdf").addEventListener("click",function(){ lwSheet("ورقة تحويل وحدات المساحة — فدان وقيراط وسهم","elderwy-law-area-units",[{id:"lwUOut",head:"نتيجة التحويل"}]); });
+$("lwTriPdf").addEventListener("click",function(){ lwSheet("ورقة حساب مثلث","elderwy-law-triangle",[{id:"lwTriOut",head:"نتيجة حساب المثلث"}]); });
+$("lwRPdf").addEventListener("click",function(){ lwSheet("ورقة المثلث القائم الزاوية","elderwy-law-right-triangle",[{id:"lwROut",head:"نتيجة المثلث القائم الزاوية"}]); });
+$("lwSPdf").addEventListener("click",function(){ lwSheet("ورقة حساب مربع","elderwy-law-square",[{id:"lwSOut",head:"نتيجة حساب المربع"}]); });
+$("lwRcPdf").addEventListener("click",function(){ lwSheet("ورقة حساب مستطيل","elderwy-law-rectangle",[{id:"lwRcOut",head:"نتيجة حساب المستطيل"}]); });
+$("lwPPdf").addEventListener("click",function(){ lwSheet("ورقة حساب متوازي أضلاع","elderwy-law-parallelogram",[{id:"lwPOut",head:"نتيجة حساب متوازي الأضلاع"}]); });
+$("lwTzPdf").addEventListener("click",function(){ lwSheet("ورقة حساب شبه منحرف","elderwy-law-trapezoid",[{id:"lwTzOut",head:"نتيجة حساب شبه المنحرف"}]); });
+$("lwRhPdf").addEventListener("click",function(){ lwSheet("ورقة حساب معين","elderwy-law-rhombus",[{id:"lwRhOut",head:"نتيجة حساب المعين"}]); });
+$("lwQPdf").addEventListener("click",function(){ lwSheet("ورقة حساب شكل رباعي","elderwy-law-quadrilateral",[{id:"lwQOut",head:"نتيجة حساب الشكل الرباعي"}]); });
+$("lwRgPdf").addEventListener("click",function(){ lwSheet("ورقة حساب شكل منتظم","elderwy-law-regular-polygon",[{id:"lwRgOut",head:"نتيجة حساب الشكل المنتظم"}]); });
+$("lwCPdf").addEventListener("click",function(){ lwSheet("ورقة حساب دائرة","elderwy-law-circle",[{id:"lwCOut",head:"نتيجة حساب الدائرة"}]); });
+$("lwScPdf").addEventListener("click",function(){ lwSheet("ورقة حساب قطاع دائري","elderwy-law-sector",[{id:"lwScOut",head:"نتيجة حساب القطاع الدائري"}]); });
+$("lwBPdf").addEventListener("click",function(){ lwSheet("ورقة تحويل الانحرافات","elderwy-law-bearings",[{id:"lwBAzOut",head:"من الانحراف الدائري إلى المختصر"},{id:"lwBRbOut",head:"من الانحراف المختصر إلى الدائري"}]); });
+$("lwCoPdf").addEventListener("click",function(){ lwSheet("ورقة حساب إحداثيات","elderwy-law-coordinates",[{id:"lwCoOut",head:"المسافة والانحراف بين نقطتين"},{id:"lwPoOut",head:"إحداثي نقطة مجهولة من نقطة معلومة"}]); });
+$("lwStPdf").addEventListener("click",function(){ lwSheet("ورقة المسافة بالميزان (شعرتا الاستاديا)","elderwy-law-stadia",[{id:"lwStOut",head:"نتيجة المسافة بالميزان"}]); });
 
 /* ---------- Converters ---------- */
 var AREA={m2:1,cm2:0.0001,mm2:0.000001,km2:1000000,hectare:10000,are:100,feddan:FEDDAN,qirat:QIRAT,sahm:SAHM,dunam:1000,acre:4046.8564224,ft2:0.09290304,in2:0.00064516,yd2:0.83612736,mi2:2589988.110336,qasaba2:12.6025};
@@ -5184,8 +6830,7 @@ $("utmExpCsv").addEventListener("click",function(){
   if(!utmResults.length)return;
   var rows=["name,lat,lon,utm_zone,utm_E_m,utm_N_m"];
   utmResults.forEach(function(p){rows.push([csvCell(p.name),p.lat.toFixed(8),p.lon.toFixed(8),p.zone+p.band,p.E.toFixed(3),p.N.toFixed(3)].join(","))});
-  download("utm-batch.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8");
-  $("utmBatchStatus").textContent="اتصدّر ملف CSV فيه "+utmResults.length+" نقطة بإحداثيات UTM";
+  reportSave($("utmBatchStatus"),download("utm-batch.csv","\uFEFF"+rows.join("\n")+"\n","text/csv;charset=utf-8"),"utm-batch.csv","فيه "+utmResults.length+" نقطة بإحداثيات UTM");
 });
 $("utmExpKml").addEventListener("click",function(){
   if(!utmResults.length)return;
@@ -5194,8 +6839,7 @@ $("utmExpKml").addEventListener("click",function(){
     k+="<Placemark><name>"+escXml(p.name)+"</name><description>UTM "+p.zone+p.band+" — E "+p.E.toFixed(3)+" m, N "+p.N.toFixed(3)+" m</description><Point><coordinates>"+p.lon+","+p.lat+",0</coordinates></Point></Placemark>\n";
   });
   k+="</Document></kml>";
-  download("utm-batch.kml",k,"application/vnd.google-earth.kml+xml");
-  $("utmBatchStatus").textContent="اتصدّر ملف KML فيه "+utmResults.length+" نقطة — افتحه في Google Earth";
+  reportSave($("utmBatchStatus"),download("utm-batch.kml",k,"application/vnd.google-earth.kml+xml"),"utm-batch.kml","فيه "+utmResults.length+" نقطة — افتحه في Google Earth");
 });
 $("utmExpDxf").addEventListener("click",function(){
   if(!utmResults.length)return;
@@ -5211,8 +6855,7 @@ $("utmExpDxf").addEventListener("click",function(){
   ent.push(dxfPair(0,"ENDSEC"));
   out.push(ent.join(""));
   out.push(dxfPair(0,"EOF"));
-  downloadDxf("utm-batch.dxf",out.join(""));
-  $("utmBatchStatus").textContent="اتصدّر ملف DXF — كل نقطة مرسومة بشرقياتها وشمالياتها في منطقتها (Zone) ومكتوب جنبها اسمها والمنطقة";
+  reportSave($("utmBatchStatus"),downloadDxf("utm-batch.dxf",out.join("")),"utm-batch.dxf","كل نقطة مرسومة بشرقياتها وشمالياتها في منطقتها (Zone) ومكتوب جنبها اسمها والمنطقة");
 });
 
 /* ----- PDF report for the converted batch (reuses the app sheet + PDF saver) ----- */
@@ -5259,14 +6902,14 @@ function utmExcelFallback(){
     h+="<tr><td>"+escH(p.name)+'</td><td>'+p.lat.toFixed(8)+'</td><td>'+p.lon.toFixed(8)+"</td><td>"+p.zone+p.band+'</td><td>'+p.E.toFixed(3)+'</td><td>'+p.N.toFixed(3)+"</td></tr>";
   });
   h+="</table></body></html>";
-  download("utm-batch.xls","\uFEFF"+h,"application/vnd.ms-excel;charset=utf-8");
+  return download("utm-batch.xls","\uFEFF"+h,"application/vnd.ms-excel;charset=utf-8");
 }
 $("utmExpXlsx").addEventListener("click",function(){
   var st=$("utmBatchStatus");
   if(!utmResults.length){st.textContent="حوّل النقاط الأول وبعدين صدّر الإكسيل";return}
   st.textContent="جارٍ تجهيز ملف الإكسيل…";
   ensureXlsxLib(function(ok){
-    if(!ok){ utmExcelFallback(); st.textContent="اتصدّر ملف إكسيل (.xls) فيه "+utmResults.length+" نقطة بإحداثيات UTM"; return; }
+    if(!ok){ reportSave(st,utmExcelFallback(),"utm-batch.xls","فيه "+utmResults.length+" نقطة بإحداثيات UTM"); return; }
     var aoa=[["الاسم","خط العرض","خط الطول","المنطقة (Zone)","الشرقيات E (م)","الشماليات N (م)"]];
     utmResults.forEach(function(p){aoa.push([p.name,Number(p.lat.toFixed(8)),Number(p.lon.toFixed(8)),p.zone+p.band,Number(p.E.toFixed(3)),Number(p.N.toFixed(3))])});
     var ws=XLSX.utils.aoa_to_sheet(aoa);
@@ -5275,8 +6918,7 @@ $("utmExpXlsx").addEventListener("click",function(){
     wb.Workbook={Views:[{RTL:true}]};
     XLSX.utils.book_append_sheet(wb,ws,"UTM Points");
     var arr=XLSX.write(wb,{bookType:"xlsx",type:"array"});
-    download("utm-batch.xlsx",new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    st.textContent="اتصدّر ملف إكسيل (.xlsx) فيه "+utmResults.length+" نقطة بإحداثيات UTM — افتحه في Excel أو Google Sheets";
+    reportSave(st,download("utm-batch.xlsx",new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),"utm-batch.xlsx","فيه "+utmResults.length+" نقطة بإحداثيات UTM — افتحه في Excel أو Google Sheets");
   });
 });
 addUtmRow("","","");addUtmRow("","","");addUtmRow("","","");
@@ -5333,7 +6975,7 @@ var I18N=[
 [".tool-card[data-go=\"gps\"] .tc-t","الخريطة والقياس","Map & GPS"],
 [".tool-card[data-go=\"polygon\"] .tc-t","مساحة الأرض بالإحداثيات","Area by Coordinates"],
 [".tool-card[data-go=\"inverse\"] .tc-t","المسافة والانحراف","Distance & Bearing"],
-[".tool-card[data-go=\"stakeout\"] .tc-t","توقيع النقاط والخطوط","Stakeout"],
+[".tool-card[data-go=\"stakeout\"] .tc-t","حسابات النقاط والميول والانحرافات","Points, Slopes & Bearings"],
 [".tool-card[data-go=\"level\"] .tc-t","الميزانيات والمناسيب","Levelling"],
 [".tool-card[data-go=\"convert\"] .tc-t","تحويل الوحدات والإحداثيات","Converters"],
 [".tool-card[data-go=\"calc\"] .tc-t","الآلة الحاسبة","Calculator"],
@@ -5371,11 +7013,12 @@ var I18N=[
 ["#panel-law-stadia .page-title","📏 المسافة بالميزان","📏 Stadia Distance"],
 [".tool-card[data-go=\"stakeout-point\"] .tc-t","توقيع نقطة جديدة","New Point Stakeout"],
 [".tool-card[data-go=\"stakeout-slope\"] .tc-t","الميل وفرق المنسوب","Slope & Rise"],
+[".tool-card[data-go=\"stakeout-super\"] .tc-t","الميل الطولي و Super Elivation","Longitudinal Slope & Super Elivation"],
 [".tool-card[data-go=\"stakeout-circle\"] .tc-t","سنتر دائرة من ٣ نقاط","Circle Center (3 Points)"],
 [".tool-card[data-go=\"stakeout-circlepts\"] .tc-t","نقاط على حدود دائرة","Points on a Circle"],
 [".tool-card[data-go=\"stakeout-line\"] .tc-t","تقسيم خط وأوفست","Line Division & Offset"],
 [".tool-card[data-go=\"level-quick\"] .tc-t","ميزانية سريعة","Quick Levelling"],
-[".tool-card[data-go=\"level-table\"] .tc-t","جدول الميزانية الكامل","Levelling Table"],
+[".tool-card[data-go=\"level-table\"] .tc-t","تحقيق ميزانية","Levelling Check"],
 [".tool-card[data-go=\"level-grid\"] .tc-t","الميزانية الشبكية","Grid Levelling"],
 [".tool-card[data-go=\"level-sewer\"] .tc-t","مناسيب خطوط الصرف","Sewer Line Levels"],
 [".tool-card[data-go=\"convert-area\"] .tc-t","وحدات المساحة","Area Units"],
@@ -5388,7 +7031,7 @@ var I18N=[
 ["#panel-gps .page-title","📍 الخريطة والقياس بـ GPS","📍 Map & GPS Measurement"],
 ["#panel-polygon .page-title","📐 مساحة الأرض بالإحداثيات","📐 Area by Coordinates"],
 ["#panel-inverse .page-title","🧭 المسافة والانحراف بين نقطتين","🧭 Distance & Bearing"],
-["#panel-stakeout .page-title","🎯 توقيع النقاط والخطوط والدوائر","🎯 Stakeout"],
+["#panel-stakeout .page-title","🎯 حسابات النقاط والميول والانحرافات","🎯 Points, Slopes & Bearings"],
 ["#panel-level .page-title","📏 الميزانيات وحساب المناسيب","📏 Levelling & Levels"],
 ["#panel-convert .page-title","🔄 تحويل الوحدات والإحداثيات","🔄 Converters"],
 ["#panel-calc .page-title","🧮 الآلة الحاسبة المتقدمة","🧮 Advanced Calculator"],

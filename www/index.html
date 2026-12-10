@@ -357,6 +357,7 @@
       <div class="stat"><div class="k">خط الطول</div><div class="v num" id="gpsLon">—</div></div>
       <div class="stat"><div class="k">الدقة (متر)</div><div class="v num" id="gpsAcc">—</div></div>
       <div class="stat"><div class="k">الارتفاع (متر)</div><div class="v num" id="gpsAlt">—</div></div>
+      <div class="stat"><div class="k">سرعة الحركة (كم/س)</div><div class="v num" id="gpsSpeed">—</div></div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" id="gpsStart">تشغيل GPS</button>
@@ -461,11 +462,11 @@
     </div>
 
   <div class="card gpanel" id="gpanel-path">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🛣️ مسار شارع جديد — بالمشي أو يدوي</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🛣️ مسار شارع جديد — بالمشي أو بالعربية أو يدوي</h3>
       <div class="field" style="margin-bottom:14px">
         <label>طريقة رسم المسار — اختار واحدة</label>
         <div class="mode-row" role="group" aria-label="طريقة رسم المسار" style="margin:6px 0 4px">
-          <button class="mode-btn active" id="methodWalk" type="button" aria-pressed="true">🚶 بالمشي — GPS</button>
+          <button class="mode-btn active" id="methodWalk" type="button" aria-pressed="true">🚶🚗 بالحركة — GPS (مشي أو عربية)</button>
           <button class="mode-btn" id="methodManual" type="button" aria-pressed="false">✋ يدوي — بالضغط على الخريطة</button>
         </div>
         </div>
@@ -1997,6 +1998,7 @@ function ensurePdfLibs(cb){
 
 /* ---------- GPS ---------- */
 var watchId=null, curPos=null, gpsPts=[], gpsOrigin=null;
+var curSpeedMs=0, lastRawFix=null; /* سرعة الحركة الحالية (م/ث) — بتتحدّث مع كل قراءة وبتوجّه فلاتر التنقية وحدود قبول نقاط المسار */
 $("gpsStart").addEventListener("click",function(){
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;
     $("gpsStatus").textContent="GPS متوقف";$("gpsDot").classList.remove("on");this.textContent="تشغيل GPS";return}
@@ -2014,15 +2016,30 @@ $("gpsStart").addEventListener("click",function(){
     $("gpsAcc").textContent=acc!=null?fmt(acc,1):"—";
     $("gpsAlt").textContent=p.coords.altitude!=null?fmt(p.coords.altitude,1):"—";
     $("gpsAdd").disabled=false;
+    /* سرعة الحركة: من حساس الجهاز لو متاحة، وإلا بتتحسب من المسافة بين آخر قراءتين خام — الفلاتر وحدود القبول بتتظبط عليها، عشان الرسم يشتغل وانت سايق زي ما بيشتغل وانت ماشي */
+    var spd=p.coords.speed;
+    if((spd==null||isNaN(spd))&&lastRawFix){
+      var dRaw=havM(lastRawFix.lat,lastRawFix.lon,p.coords.latitude,p.coords.longitude);
+      var dtRaw=(p.timestamp-lastRawFix.t)/1000;
+      if(dtRaw>=0.8&&dtRaw<=15)spd=dRaw/dtRaw;
+    }
+    lastRawFix={lat:p.coords.latitude,lon:p.coords.longitude,t:p.timestamp};
+    if(spd!=null&&!isNaN(spd))curSpeedMs=curSpeedMs*0.5+Math.max(0,spd)*0.5;
+    var spEl=$("gpsSpeed");if(spEl)spEl.textContent=fmt(curSpeedMs*3.6,0);
     updateSmooth(p.coords.latitude,p.coords.longitude,acc);
-    kalmanUpdate(p.coords.latitude,p.coords.longitude,acc,Date.now());
+    kalmanUpdate(p.coords.latitude,p.coords.longitude,acc,Date.now(),curSpeedMs);
     if(avgRun)collectAvgSample(p.coords.latitude,p.coords.longitude,acc);
     else if(!avgResult&&(kalPos||smoothPos)){var dp=kalPos||smoothPos;$("avgLat").textContent=fmt(dp.lat,8);$("avgLon").textContent=fmt(dp.lon,8);$("avgAcc").textContent="±"+fmt(dp.acc,2)+" م"}
     var sp=kalPos||smoothPos||{lat:p.coords.latitude,lon:p.coords.longitude};
     if(typeof onMapPos==="function")onMapPos(sp.lat,sp.lon,acc);
   },function(err){
-    $("gpsStatus").textContent="تعذّر الوصول للموقع — فعّل إذن الموقع من المتصفح وحاول تاني";
-    btn.textContent="تشغيل GPS";watchId=null;
+    if(err&&err.code===1){ /* رفض إذن الموقع — ده بس اللي يوقف التتبع فعلاً */
+      $("gpsStatus").textContent="تعذّر الوصول للموقع — فعّل إذن الموقع من المتصفح وحاول تاني";
+      btn.textContent="تشغيل GPS";watchId=null;$("gpsDot").classList.remove("on");
+    }else{
+      /* ضعف إشارة مؤقت (نفق أو كوبري أو مكان مقفول وانت سايق): التتبع يفضل شغال وبيكمّل لوحده أول ما الإشارة ترجع — من غير ما يوقف ويضيّع المسار */
+      $("gpsStatus").textContent="إشارة الـ GPS ضعفت لحظياً — التتبع لسه شغال وبيكمّل لوحده أول ما الإشارة ترجع";
+    }
   },{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 });
 /* ---------- High-accuracy engine: live smoothing + precision averaging ---------- */
@@ -2030,7 +2047,9 @@ var fixBuf=[], smoothPos=null;
 function updateSmooth(lat,lon,acc){
   var now=Date.now();
   fixBuf.push({lat:lat,lon:lon,acc:(acc&&acc>0)?acc:25,t:now});
-  fixBuf=fixBuf.filter(function(f){return now-f.t<=25000});
+  /* نافذة التوسيط بتتظبط على السرعة: وانت واقف أو ماشي ٢٥ ثانية بتنقّي الاهتزاز، لكن وانت سايق ٢٥ ثانية يعني مئات الأمتار — التوسيط عليها كان بيشدّ النقطة وراك على طول، فبنقصّرها لـ ٣ ثواني بس */
+  var winMs=curSpeedMs>6?3000:25000;
+  fixBuf=fixBuf.filter(function(f){return now-f.t<=winMs});
   if(fixBuf.length>80)fixBuf=fixBuf.slice(fixBuf.length-80);
   var best=Infinity;fixBuf.forEach(function(f){if(f.acc<best)best=f.acc});
   var lim=Math.max(12,best*3);
@@ -2042,13 +2061,14 @@ function updateSmooth(lat,lon,acc){
 }
 /* Kalman filter on local-meter offsets: smooths jitter while tracking real movement */
 var kalPos=null, kalState=null;
-function kalmanUpdate(lat,lon,acc,ts){
+function kalmanUpdate(lat,lon,acc,ts,spdMs){
   var accM=(acc&&acc>0)?acc:25;
   if(!kalState){kalState={lat:lat,lon:lon,var:accM*accM,ts:ts};kalPos={lat:lat,lon:lon,acc:accM};return kalPos}
   var dt=(ts-kalState.ts)/1000; if(dt<0)dt=0;
   if(dt>30){kalState={lat:lat,lon:lon,var:accM*accM,ts:ts};kalPos={lat:lat,lon:lon,acc:accM};return kalPos}
   kalState.ts=ts;
-  var Q=3; /* assumed walking-speed process noise, m/s */
+  /* ضوضاء الحركة على قد سرعتك الفعلية: ٣ م/ث وانت ماشي، وبتكبر مع سرعة العربية عشان الفلتر يثق في القراءات الجديدة ويلحقك — بالقيمة الثابتة القديمة كان بيبقى متأخر ورا العربية بعشرات الأمتار وبيقصّ المنحنيات */
+  var Q=(spdMs!=null&&spdMs>3)?Math.min(spdMs,45):3;
   kalState.var+=dt*dt*Q*Q;
   var K=kalState.var/(kalState.var+accM*accM);
   var R=6371000, la0=lat*Math.PI/180, degM=Math.PI/180*R;
@@ -2304,17 +2324,18 @@ function onMapPos(lat,lon,acc){
   else{meMarker.setLatLng(ll);meCircle.setLatLng(ll);if(acc)meCircle.setRadius(acc)}
   /* الخريطة بتفضل ثابتة على ملوي عند الفتح — الانتقال لموقعك بزر «◎ توسيط على موقعي» بس */
   if(pathRecording&&pathMethod==="walk"){
-    /* حدّ قبول قراءات الرسم أثناء المشي: دقة موبايل وانت ماشي نادراً توصل ±٥م، فلو التزمنا بحد الإعدادات الضيّق مش هتتضاف ولا نقطة والخط مش هيبان أصلاً — الرسم بيقبل لحد ±٣٠م على الأقل، وحدّ الإعدادات بيكبره لو اخترت أكبر */
-    var lim=Math.max(parseFloat($("accLimit").value)||5,50);
+    /* حدّ قبول قراءات الرسم أثناء الحركة: دقة موبايل وانت ماشي نادراً توصل ±٥م، فلو التزمنا بحد الإعدادات الضيّق مش هتتضاف ولا نقطة والخط مش هيبان أصلاً — الرسم بيقبل لحد ±٥٠م وانت ماشي، ولحد ±٨٠م وانت سايق (دقة الموبايل جوه العربية أضعف: سقف معدن وإزاز)، وحدّ الإعدادات بيكبرهم لو اخترت أكبر */
+    var driving=curSpeedMs>6;
+    var lim=Math.max(parseFloat($("accLimit").value)||5,driving?80:50);
     if(acc==null||acc<=lim){
       var cp=applyCal(lat,lon);
       var last=currentPath[currentPath.length-1];
-      var minStep=2;
+      var minStep=driving?5:2;
       if(!last){currentPath.push({lat:cp.lat,lon:cp.lon,t:Date.now()});drawCurrentPath()}
       else{
         var dNow=havM(last.lat,last.lon,cp.lat,cp.lon);
         var dtNow=(Date.now()-(last.t||Date.now()))/1000;
-        var jump=(dtNow>0.5&&dNow>8&&(dNow/dtNow)>4); /* impossible walking speed = GPS jump, reject */
+        var jump=(dtNow>0.5&&dNow>25&&(dNow/dtNow)>55); /* قفزة GPS حقيقية = انتقال أسرع من ~٢٠٠ كم/س، مستحيل حتى بالعربية. الحد القديم كان ٤ م/ث (سرعة مشي سريع) فكان بيرفض كل نقطة وانت راكب عربية والمِسار ماكانش بيترسم خالص */
         if(!jump&&dNow>=minStep){currentPath.push({lat:cp.lat,lon:cp.lon,t:Date.now()});drawCurrentPath()}
       }
       /* الخريطة بتتبعك وانت ماشي: لو النقطة الجديدة خرجت برّه المشهد، الخريطة تتحرك وراها عشان الخط يفضل باين قدامك لحظياً */
@@ -2332,7 +2353,7 @@ function syncDrawBar(){
   var bar=$("drawBar");if(!bar)return;
   var on=(manualDrawing||pathRecording);
   bar.hidden=!on;
-  if(on)$("drawInfo").textContent=(manualDrawing?"✋ رسم يدوي — اضغط على الخريطة":"🚶 رسم بالمشي — الخط بيترسم وراك")+" • النقاط: "+currentPath.length+" • الطول: "+fmt(pathLength(currentPath),1)+" م";
+  if(on)$("drawInfo").textContent=(manualDrawing?"✋ رسم يدوي — اضغط على الخريطة":"🚶🚗 رسم بالحركة — الخط بيترسم وراك")+" • النقاط: "+currentPath.length+" • الطول: "+fmt(pathLength(currentPath),1)+" م"+(!manualDrawing&&curSpeedMs>0.5?" • السرعة: "+fmt(curSpeedMs*3.6,0)+" كم/س":"");
 }
 function drawCurrentPath(){
   if(!map)initMap();if(!map)return;
@@ -2475,7 +2496,7 @@ function setPathMethod(m){
   var isWalk=(m==="walk");
   $("methodWalk").classList.toggle("active",isWalk);$("methodWalk").setAttribute("aria-pressed",isWalk?"true":"false");
   $("methodManual").classList.toggle("active",!isWalk);$("methodManual").setAttribute("aria-pressed",!isWalk?"true":"false");
-  ($("methodHint")||{}).innerHTML=isWalk?'الطريقة الحالية: <b>بالمشي</b> — شغّل الـ GPS، ودوس «🛣️ رسم مسار»، وامشِ على طول الشارع والخط بيترسم وراك تلقائياً.':'الطريقة الحالية: <b>يدوي</b> — من غير GPS: دوس «🛣️ رسم مسار»، وبعدين اضغط على الخريطة عند كل نقطة على طول الشارع والخط بيتوصّل بين ضغطاتك. زرار «أضف نقطة عند مركز الخريطة» بيضيف نقطة في نص الخريطة بالظبط لو الضغط صعب.';
+  ($("methodHint")||{}).innerHTML=isWalk?'الطريقة الحالية: <b>بالحركة</b> — شغّل الـ GPS، ودوس «🛣️ رسم مسار»، واتحرّك على طول الشارع والخط بيترسم وراك تلقائياً — بيشتغل وانت ماشي على رجليك أو راكب عربية، والرسم بيتظبط لوحده على سرعتك.':'الطريقة الحالية: <b>يدوي</b> — من غير GPS: دوس «🛣️ رسم مسار»، وبعدين اضغط على الخريطة عند كل نقطة على طول الشارع والخط بيتوصّل بين ضغطاتك. زرار «أضف نقطة عند مركز الخريطة» بيضيف نقطة في نص الخريطة بالظبط لو الضغط صعب.';
   $("pathAddPt").textContent=isWalk?"أضف نقطة يدوياً عند موقعي":"أضف نقطة عند مركز الخريطة";
   drawCurrentPath();
 }
@@ -2509,7 +2530,7 @@ $("pathStart").addEventListener("click",function(){
   }
   if(!curPos){
     openGPanel("path");
-    if(watchId===null){$("gpsStart").click();$("pathStatus").textContent="شغّلت الـ GPS لك — استنى لما النقطة الزرقا تبان على الخريطة (تحديد موقعك) وبعدين دوس «🛣️ رسم مسار» تاني عشان تبدأ الرسم بالمشي. أو بدّل الطريقة لـ «يدوي» وارسم بالضغط على الخريطة من غير GPS";return}
+    if(watchId===null){$("gpsStart").click();$("pathStatus").textContent="شغّلت الـ GPS لك — استنى لما النقطة الزرقا تبان على الخريطة (تحديد موقعك) وبعدين دوس «🛣️ رسم مسار» تاني عشان تبدأ الرسم بالحركة. أو بدّل الطريقة لـ «يدوي» وارسم بالضغط على الخريطة من غير GPS";return}
     $("pathStatus").textContent="الـ GPS شغال ولسه بيحدد موقعك — استنى ثواني لما النقطة الزرقا تبان على الخريطة وبعدين دوس «🛣️ رسم مسار» تاني";return;
   }
   var bp0=bestLatLon();if(!bp0)return;
@@ -2521,7 +2542,7 @@ $("pathStart").addEventListener("click",function(){
     pathRecording=true; /* resume drawing the same path */
   }
   $("pathDot").classList.add("on");
-  $("pathStatus").textContent="جارٍ رسم «"+$("streetName").value.trim()+"» — امشِ على طول الشارع والخط بيترسم وراك";
+  $("pathStatus").textContent="جارٍ رسم «"+$("streetName").value.trim()+"» — اتحرّك على طول الشارع (مشي أو بالعربية) والخط بيترسم وراك";
   setMode("path");
   drawCurrentPath();
 });
@@ -2862,8 +2883,8 @@ $("clearPins").addEventListener("click",function(){pinnedPts.forEach(function(p)
 /* ---------- Map modes + manual editing (drag points to fix mistakes) ---------- */
 var curMode="none", editMode=false, editLayer=null;
 var MODE_HINTS={
-  none:"اختر وضعاً من الأزرار اللي فوق: «رسم مسار» عشان ترسم شارع — بالمشي أو يدوياً بالضغط على الخريطة، «تثبيت نقطة» عشان تدوس على أي مكان في الخريطة ويثبت دبوس، أو «تعديل» عشان تسحب أي نقطة أو مسار وتصلّح الغلطات.",
-  pathWalk:"وضع رسم المسار بالمشي شغال: امشِ والخط بيترسم وراك بالـ GPS. دوس الزرار تاني عشان توقّف الرسم مؤقتاً، وبعدين «إنهاء وحفظ الشارع».",
+  none:"اختر وضعاً من الأزرار اللي فوق: «رسم مسار» عشان ترسم شارع — بالحركة (مشي أو عربية) أو يدوياً بالضغط على الخريطة، «تثبيت نقطة» عشان تدوس على أي مكان في الخريطة ويثبت دبوس، أو «تعديل» عشان تسحب أي نقطة أو مسار وتصلّح الغلطات.",
+  pathWalk:"وضع رسم المسار بالحركة شغال: اتحرّك — ماشي أو راكب عربية — والخط بيترسم وراك بالـ GPS. دوس الزرار تاني عشان توقّف الرسم مؤقتاً، وبعدين «إنهاء وحفظ الشارع».",
   pathManual:"وضع رسم المسار اليدوي شغال: اضغط على الخريطة عند كل نقطة على طول الشارع والخط بيتوصّل بين ضغطاتك — من غير GPS. دوس الزرار تاني عشان توقّف مؤقتاً، وبعدين «إنهاء وحفظ الشارع».",
   pin:"وضع تثبيت النقاط شغال: دوس على أي مكان في الخريطة وهيتثبّت دبوس بالاسم المكتوب تحت.",
   edit:"وضع التعديل شغال: اسحب أي نقطة ملوّنة أو دبوس لمكانه الصح — المسار والطول والمساحة بيتحدّثوا على طول. دوس على أي نقطة عشان تحذفها (أو تحذف المسار كله) من النافذة اللي هتفتح، ودوس على خط أي شارع محفوظ عشان تضيف نقطة جديدة في المكان ده. ومن قوائم الشوارع والنقاط اللي تحت تقدر تعدّل الأسامي أو تحذف أي عنصر خالص قبل التصدير."

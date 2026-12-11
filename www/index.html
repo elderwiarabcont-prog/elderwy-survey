@@ -286,6 +286,26 @@
   .pdf-bar p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
   .pdf-bar .actions{margin-top:0}
   #pdfStatus{font-size:.9rem;font-weight:700;color:var(--amber);min-height:1.4em;margin-top:8px}
+  /* Save-as dialog: name + location chooser shown before every file save */
+  #saveOverlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(10,14,12,.72);overflow:auto;padding:18px 10px calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+  #saveOverlay.open{display:block}
+  .save-card{max-width:520px;margin:4vh auto 0;background:var(--surface);color:var(--ink);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .save-card h3{margin:0 0 6px;font-size:1.15rem;font-weight:900}
+  .save-card p{margin:0 0 6px;color:var(--muted);font-size:.92rem;line-height:1.7}
+  .save-lbl{display:block;font-weight:800;font-size:.95rem;margin:14px 0 6px}
+  .save-name-row{display:flex;gap:8px;align-items:stretch;direction:ltr}
+  .save-name-row input{flex:1 1 auto;min-width:0;font-family:"IBM Plex Mono",monospace;text-align:left}
+  .save-ext{display:flex;align-items:center;background:var(--chip);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--muted)}
+  .save-loc{display:flex;gap:10px;align-items:center;width:100%;text-align:right;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;font-family:inherit;color:var(--ink);cursor:pointer;min-height:56px}
+  .save-loc .sl-ic{font-size:1.35rem;line-height:1}
+  .save-loc .sl-tx{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;text-align:right}
+  .save-loc .sl-tx b{font-size:1rem;font-weight:800}
+  .save-loc .sl-tx small{color:var(--muted);font-size:.85rem;font-weight:700;line-height:1.5}
+  .save-loc .sl-dot{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--surface)}
+  .save-loc.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+  .save-loc.sel .sl-dot{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--surface)}
+  .save-loc:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  #saveDlgStatus{font-size:.92rem;font-weight:700;color:var(--amber);min-height:1.4em;margin-top:10px}
   .sheet{background:#ffffff;color:#17211c;max-width:820px;margin:0 auto;border-radius:6px;padding:34px 30px 26px;font-family:"Cairo",system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 10px 40px rgba(0,0,0,.4)}
   .sheet .sh-head{border-bottom:3px solid #0e6b4f;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}
   .sheet .sh-brand{font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#0e6b4f;font-size:1.05rem;direction:ltr}
@@ -364,7 +384,7 @@
   </div>
 
   <div class="card gpanel open" id="gpanel-measure">
-    <h2>قياس مساحة الأرض بالمشي حولها</h2>
+    <h2>قياس مساحة الأرض</h2>
     <div class="results" style="margin-top:12px">
       <div class="stat"><div class="k">خط العرض</div><div class="v num" id="gpsLat">—</div></div>
       <div class="stat"><div class="k">خط الطول</div><div class="v num" id="gpsLon">—</div></div>
@@ -380,38 +400,38 @@
     <details class="adv">
     <summary>🎯 الدقة القصوى والمعايرة</summary>
     <div style="margin-top:14px">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🎯 الدقة القصوى (توسيط القراءات)</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🎯 الدقة القصوى</h3>
       <div class="row">
-        <div class="field"><label for="accLimit">أعلى دقة مقبولة لإضافة النقاط والرسم (متر)</label>
+        <div class="field"><label for="accLimit">أعلى دقة مقبولة (متر)</label>
           <select id="accLimit">
-            <option value="1">±١ متر — الأعلى (للتثبيت الدقيق)</option>
-            <option value="3">±٣ متر — عالية</option>
-            <option value="5" selected>±٥ متر — متوازنة</option>
-            <option value="10">±١٠ متر — سريعة</option>
-            <option value="9999">بدون حد — قبول الكل</option>
+            <option value="1">±١ متر</option>
+            <option value="3">±٣ متر</option>
+            <option value="5" selected>±٥ متر</option>
+            <option value="10">±١٠ متر</option>
+            <option value="9999">بدون حد</option>
           </select>
         </div>
         <div class="field"><label for="avgSecs">مدة التثبيت الدقيق</label>
           <select id="avgSecs">
             <option value="15">١٥ ثانية</option>
             <option value="30" selected>٣٠ ثانية</option>
-            <option value="60">٦٠ ثانية — أدق</option>
-            <option value="120">دقيقتين — أدق بكتير</option>
-            <option value="300">٥ دقائق — أقصى دقة ممكنة</option>
+            <option value="60">٦٠ ثانية</option>
+            <option value="120">دقيقتين</option>
+            <option value="300">٥ دقائق</option>
           </select>
         </div>
-        <div class="field"><label for="avgTarget">إيقاف تلقائي عند بلوغ دقة مستهدفة</label>
+        <div class="field"><label for="avgTarget">إيقاف تلقائي عند دقة</label>
           <select id="avgTarget">
-            <option value="0" selected>لا — كمّل المدة كلها</option>
+            <option value="0" selected>لا</option>
             <option value="1">قف عند ±١ متر</option>
-            <option value="0.5">قف عند ±٠٫٥ متر — الأقصى</option>
+            <option value="0.5">قف عند ±٠٫٥ متر</option>
           </select>
         </div>
       </div>
       <div class="gps-status" style="margin:8px 0"><span class="dot" id="avgDot"></span><span id="avgStatus">التثبيت الدقيق واقف</span></div>
       <div class="results" style="margin-top:10px">
         <div class="stat"><div class="k">قراءات التثبيت المقبولة</div><div class="v num" id="avgCount">0</div></div>
-        <div class="stat"><div class="k">قراءات مرفوضة (ضعيفة/شاذة)</div><div class="v num" id="avgRej">0</div></div>
+        <div class="stat"><div class="k">قراءات مرفوضة</div><div class="v num" id="avgRej">0</div></div>
         <div class="stat"><div class="k">أفضل قراءة مفردة</div><div class="v num" id="avgBest">—</div></div>
         <div class="stat hl"><div class="k">دقة المتوسط التقديرية</div><div class="v num" id="avgAcc">—</div></div>
         <div class="stat"><div class="k">نصف قطر الثقة ٩٥٪</div><div class="v num" id="avgCep">—</div></div>
@@ -421,19 +441,19 @@
       <div style="height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:10px" aria-hidden="true"><div id="avgProg" style="height:100%;width:0%;background:var(--accent);transition:width .4s"></div></div>
       <div class="actions">
         <button class="btn btn-primary" id="avgStart" type="button">🎯 ابدأ التثبيت الدقيق</button>
-        <button class="btn btn-amber" id="avgUse" type="button" disabled>أضف النقطة المتوسطة كركن أرض</button>
-        <button class="btn btn-ghost" id="avgPin" type="button" disabled>ثبّت النقطة المتوسطة على الخريطة</button>
+        <button class="btn btn-amber" id="avgUse" type="button" disabled>أضف كركن أرض</button>
+        <button class="btn btn-ghost" id="avgPin" type="button" disabled>ثبّت على الخريطة</button>
       </div>
       <div style="margin-top:16px;border-top:1px dashed var(--line);padding-top:14px">
-        <h4 style="margin:0 0 4px;font-size:1rem;font-weight:800">📐 معايرة على نقطة معلومة</h4>
+        <h4 style="margin:0 0 4px;font-size:1rem;font-weight:800">📐 المعايرة</h4>
         <div class="row">
           <div class="field"><label for="calKnownLat">خط عرض النقطة المعلومة</label><input type="number" step="any" id="calKnownLat" placeholder="30.04442000"></div>
           <div class="field"><label for="calKnownLon">خط طول النقطة المعلومة</label><input type="number" step="any" id="calKnownLon" placeholder="31.23571200"></div>
         </div>
         <div class="gps-status" style="margin:8px 0"><span class="dot" id="calDot"></span><span id="calStatus">المعايرة غير مفعّلة — القياسات كما هي من الـ GPS</span></div>
         <div class="actions">
-          <button class="btn btn-primary" id="calCompute" type="button">احسب المعايرة من آخر تثبيت دقيق</button>
-          <button class="btn btn-ghost" id="calToggle" type="button" disabled>تعطيل المعايرة مؤقتاً</button>
+          <button class="btn btn-primary" id="calCompute" type="button">احسب المعايرة</button>
+          <button class="btn btn-ghost" id="calToggle" type="button" disabled>تعطيل المعايرة</button>
           <button class="btn btn-danger" id="calClear" type="button" disabled>حذف المعايرة</button>
         </div>
         </div>
@@ -451,7 +471,7 @@
     <div id="mapBlock">
     <div class="map-toolbar" role="group" aria-label="طبقة الخريطة">
       <button class="layer-btn" id="layerSat" type="button">🛰️ قمر صناعي فقط</button>
-      <button class="layer-btn active" id="layerHybrid" type="button">🌍 قمر صناعي + أسماء الشوارع والأماكن</button>
+      <button class="layer-btn active" id="layerHybrid" type="button">🌍 قمر صناعي + أسماء</button>
       <button class="layer-btn" id="layerStreet" type="button">🗺️ خريطة شوارع</button>
       <button class="btn btn-ghost btn-sm" id="mapFitAll" type="button">عرض كل المسارات</button>
     </div>
@@ -474,16 +494,16 @@
     </div>
 
   <div class="card gpanel" id="gpanel-path">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🛣️ مسار شارع جديد — بالمشي أو بالعربية أو يدوي</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">🛣️ مسار شارع جديد</h3>
       <div class="field" style="margin-bottom:14px">
-        <label>طريقة رسم المسار — اختار واحدة</label>
+        <label>طريقة رسم المسار</label>
         <div class="mode-row" role="group" aria-label="طريقة رسم المسار" style="margin:6px 0 4px">
-          <button class="mode-btn active" id="methodWalk" type="button" aria-pressed="true">🚶🚗 بالحركة — GPS (مشي أو عربية)</button>
-          <button class="mode-btn" id="methodManual" type="button" aria-pressed="false">✋ يدوي — بالضغط على الخريطة</button>
+          <button class="mode-btn active" id="methodWalk" type="button" aria-pressed="true">🚶🚗 بالحركة (GPS)</button>
+          <button class="mode-btn" id="methodManual" type="button" aria-pressed="false">✋ يدوي</button>
         </div>
         </div>
       <div class="row">
-        <div class="field" style="flex:2 1 220px"><label for="streetName">اسم الشارع / المسار</label><input type="text" id="streetName" placeholder="مثال: شارع الجمهورية — من الميدان للمحطة"></div>
+        <div class="field" style="flex:2 1 220px"><label for="streetName">اسم الشارع / المسار</label><input type="text" id="streetName" placeholder="مثال: شارع الجمهورية"></div>
         <div class="field"><label for="streetColor">لون المسار</label>
           <select id="streetColor">
             <option value="#e53935">أحمر</option>
@@ -497,7 +517,7 @@
       <div class="autosave-row">
         <button class="autosave-switch on" id="autoSaveToggle" type="button" role="switch" aria-checked="true" aria-label="الحفظ التلقائي للمسارات أثناء الرسم"><span class="as-knob"></span></button>
         <div class="autosave-txt">
-          <b>💾 الحفظ التلقائي أثناء الرسم — <span id="autoSaveState">مفعّل</span></b>
+          <b>💾 الحفظ التلقائي — <span id="autoSaveState">مفعّل</span></b>
           </div>
       </div>
       <div class="gps-status" style="margin:8px 0"><span class="dot" id="pathDot"></span><span id="pathStatus">لا يوجد مسار جارٍ — جاهز للرسم</span></div>
@@ -507,7 +527,7 @@
         <div class="stat"><div class="k">عدد الشوارع المحفوظة</div><div class="v num" id="savedCount">0</div></div>
       </div>
       <div class="actions">
-        <button class="btn btn-amber" id="pathAddPt" type="button" disabled>أضف نقطة يدوياً عند موقعي</button>
+        <button class="btn btn-amber" id="pathAddPt" type="button" disabled>أضف نقطة عند موقعي</button>
         <button class="btn btn-primary" id="pathSave" type="button" disabled>✔ إنهاء وحفظ الشارع</button>
         <button class="btn btn-ghost" id="pathUndo" type="button" disabled>تراجع نقطة</button>
         <button class="btn btn-danger" id="pathCancel" type="button" disabled>إلغاء المسار</button>
@@ -519,23 +539,23 @@
       </div>
 
   <div class="card gpanel" id="gpanel-import">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📥 إضافة مشروع KMZ / KML جاهز والتعديل عليه</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📥 استيراد KMZ / KML</h3>
       <div class="gps-status" style="margin:8px 0"><span class="dot" id="importDot"></span><span id="importStatus">لسه مفيش مشروع اتضاف</span></div>
       <div class="actions">
-        <button class="btn btn-primary btn-sm" id="importKmzBtn" type="button">📥 اختر ملف KMZ / KML من الجهاز</button>
+        <button class="btn btn-primary btn-sm" id="importKmzBtn" type="button">📥 اختر ملف KMZ / KML</button>
         <input type="file" id="importFile" accept=".kmz,.kml" style="display:none">
       </div>
     </div>
 
   <div class="card gpanel" id="gpanel-pins">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📌 نقاط على أماكن مهمة</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📌 النقاط المثبتة</h3>
       <div class="row">
-        <div class="field" style="flex:2 1 200px"><label for="pinName">اسم النقطة</label><input type="text" id="pinName" placeholder="مثال: بير المياه — أول الأرض"></div>
+        <div class="field" style="flex:2 1 200px"><label for="pinName">اسم النقطة</label><input type="text" id="pinName" placeholder="مثال: بير المياه"></div>
         <div class="field" style="flex:2 1 200px"><label for="pinNote">ملحوظة (اختياري)</label><input type="text" id="pinNote" placeholder="مثال: نقطة بداية الري"></div>
       </div>
       <div class="gps-status" style="margin:8px 0"><span class="dot" id="pinDot"></span><span id="pinStatus">وضع التثبيت باللمس مقفول</span></div>
       <div class="actions">
-        <button class="btn btn-amber" id="pinAtMe" type="button">📌 ثبّت نقطة عند موقعي الآن</button>
+        <button class="btn btn-amber" id="pinAtMe" type="button">📌 ثبّت عند موقعي</button>
         <button class="btn btn-ghost btn-sm" id="clearPins" type="button">مسح كل النقاط</button>
       </div>
       <div id="pinList" style="margin-top:12px"><p class="empty-note">لسه مفيش نقاط مثبتة.</p></div>
@@ -543,14 +563,14 @@
 
   <div class="card gpanel" id="gpanel-export">
     <h2>⬇ تصدير البيانات</h2>
-    <div class="gps-status" style="margin:4px 0 12px"><span class="dot" id="exportDot"></span><span id="exportStatus">نتيجة أي تصدير هتظهر هنا — دوس أي زر تصدير تحت وهتلاقي النتيجة مكتوبة هنا على طول</span></div>
+    <div class="gps-status" style="margin:4px 0 12px"><span class="dot" id="exportDot"></span><span id="exportStatus"></span></div>
     <div class="actions">
-      <button class="btn btn-primary btn-sm" id="exportKmz" type="button">⬇ تصدير لوحة KMZ (شوارع + نقاط + أرض)</button>
-      <button class="btn btn-amber btn-sm" id="exportDxf" type="button">⬇ تصدير DXF (لأوتوكاد — بإحداثيات UTM)</button>
-      <button class="btn btn-ghost btn-sm" id="exportUtm" type="button">⬇ تصدير إحداثيات UTM (CSV)</button>
-      <button class="btn btn-ghost btn-sm" id="exportKml" type="button">⬇ تصدير KML (المسارات كاملة + كل النقاط — لجوجل إيرث)</button>
-      <button class="btn btn-ghost btn-sm" id="exportCsv" type="button">⬇ تصدير CSV (كل نقاط المسارات + النقاط المثبتة)</button>
-      <button class="btn btn-pdf btn-sm" id="gpsPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج الخريطة والقياس (أرض + مسارات + نقاط)</button>
+      <button class="btn btn-primary btn-sm" id="exportKmz" type="button">⬇ تصدير KMZ</button>
+      <button class="btn btn-amber btn-sm" id="exportDxf" type="button">⬇ تصدير DXF</button>
+      <button class="btn btn-ghost btn-sm" id="exportUtm" type="button">⬇ تصدير UTM (CSV)</button>
+      <button class="btn btn-ghost btn-sm" id="exportKml" type="button">⬇ تصدير KML</button>
+      <button class="btn btn-ghost btn-sm" id="exportCsv" type="button">⬇ تصدير CSV</button>
+      <button class="btn btn-pdf btn-sm" id="gpsPdf" type="button">📄 حفظ PDF</button>
       <button class="btn btn-danger btn-sm" id="clearStreets" type="button">مسح كل الشوارع المحفوظة</button>
     </div>
 
@@ -561,7 +581,7 @@
 <section class="page" id="panel-polygon">
   <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">📐 مساحة الأرض بالإحداثيات</span></div>
   <div class="card">
-    <h2>مساحة الأرض من الإحداثيات (طريقة الإحداثيات — Shoelace)</h2>
+    <h2>مساحة الأرض من الإحداثيات</h2>
     <div class="tbl-wrap">
       <table>
         <thead><tr><th>النقطة</th><th class="num">E — شرقيات (م)</th><th class="num">N — شماليات (م)</th><th></th></tr></thead>
@@ -576,7 +596,7 @@
     </div>
     <div id="polyOut"></div>
     <div class="actions">
-      <button class="btn btn-pdf" id="polyPdf" type="button">📄 حفظ ورقة PDF في الهاتف — مساحة الأرض بكل تفاصيلها</button>
+      <button class="btn btn-pdf" id="polyPdf" type="button">📄 حفظ PDF</button>
     </div>
   </div>
   <div class="card" id="polyDrawCard" style="display:none">
@@ -590,7 +610,7 @@
   <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">🧭 المسافة والانحراف بين نقطتين</span></div>
   <div class="grid2">
     <div class="card">
-      <h2>المسافة والانحراف بين نقطتين (إحداثيات مستوية)</h2>
+      <h2>المسافة والانحراف بين نقطتين</h2>
       <div class="row">
         <div class="field"><label for="invE1">نقطة ١ — E</label><input type="number" step="any" id="invE1" placeholder="1000.00"></div>
         <div class="field"><label for="invN1">نقطة ١ — N</label><input type="number" step="any" id="invN1" placeholder="1000.00"></div>
@@ -602,11 +622,11 @@
       <div class="actions"><button class="btn btn-primary" id="invCalc">احسب</button></div>
       <div id="invOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="invPdf" type="button">📄 حفظ ورقة PDF في الهاتف — المسافة والانحراف بكل تفاصيلهما</button>
+        <button class="btn btn-pdf" id="invPdf" type="button">📄 حفظ PDF</button>
       </div>
     </div>
     <div class="card">
-      <h2>المسافة بين نقطتين على الخريطة (GPS)</h2>
+      <h2>المسافة بين نقطتين (GPS)</h2>
       <div class="row">
         <div class="field"><label for="hvLat1">نقطة ١ — خط العرض</label><input type="number" step="any" id="hvLat1" placeholder="30.04440000"></div>
         <div class="field"><label for="hvLon1">نقطة ١ — خط الطول</label><input type="number" step="any" id="hvLon1" placeholder="31.23570000"></div>
@@ -617,11 +637,11 @@
       </div>
       <div class="actions">
         <button class="btn btn-primary" id="hvCalc">احسب</button>
-        <button class="btn btn-ghost" id="hvDemo">مثال: القاهرة ← الإسكندرية</button>
+        <button class="btn btn-ghost" id="hvDemo">مثال جاهز</button>
       </div>
       <div id="hvOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="hvPdf" type="button">📄 حفظ ورقة PDF في الهاتف — مسافة الخريطة (GPS) بكل تفاصيلها</button>
+        <button class="btn btn-pdf" id="hvPdf" type="button">📄 حفظ PDF</button>
       </div>
     </div>
   </div>
@@ -643,7 +663,7 @@
 <section class="page" id="panel-stakeout-point">
   <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">📍 توقيع نقطة جديدة</span></div>
 <div class="card">
-    <h2>توقيع نقطة جديدة (المسافة والانحراف — Forward)</h2>
+    <h2>توقيع نقطة جديدة</h2>
     <div class="row">
       <div class="field"><label for="stE">إحداثي E للنقطة المعلومة</label><input type="number" step="any" id="stE" placeholder="1000.00"></div>
       <div class="field"><label for="stN">إحداثي N للنقطة المعلومة</label><input type="number" step="any" id="stN" placeholder="1000.00"></div>
@@ -654,19 +674,18 @@
       <div class="field"><label for="stBrgM">دقائق ′</label><input type="number" step="any" id="stBrgM" placeholder="30"></div>
       <div class="field"><label for="stBrgS">ثوانٍ ″</label><input type="number" step="any" id="stBrgS" placeholder="0"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="stCalc">احسب إحداثيات النقطة الجديدة</button></div>
+    <div class="actions"><button class="btn btn-primary" id="stCalc">احسب</button></div>
     <div id="stOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="stPdf" type="button">📄 حفظ ورقة PDF في الهاتف — توقيع النقطة الجديدة بكل تفاصيلها</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="stPdf" type="button">📄 حفظ PDF</button></div>
     </div>
 </section>
 
 <section class="page" id="panel-stakeout-slope">
   <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">↗️ الميل وفرق المنسوب</span></div>
 <div class="card">
-    <h2>مناسيب وسيطة بين منسوب بداية ونهاية — على الميل المنتظم</h2>
-    <p class="sub">ادخل منسوب البداية ومنسوب النهاية والطول الكلي بين النقطتين الأول، وبعدين اكتب المسافات الوسطية — وهيطلع لك منسوب كل مسافة على الميل المستقيم بين البداية والنهاية.</p>
+    <h2>المناسيب الوسيطة</h2>
 
-    <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — نقطة البداية ونقطة النهاية والطول الكلي بينهما</h3>
+    <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — البداية والنهاية</h3>
     <div class="row">
       <div class="field"><label for="slStartLevel">منسوب نقطة البداية (متر)</label><input type="number" step="any" id="slStartLevel" placeholder="مثال: 50.000"></div>
       <div class="field"><label for="slEndLevel">منسوب نقطة النهاية (متر)</label><input type="number" step="any" id="slEndLevel" placeholder="مثال: 48.500"></div>
@@ -674,25 +693,24 @@
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — المسافات الوسطية بين البداية والنهاية</h3>
-      <div class="field"><label for="slMode">المسافات الوسطية اللي معاك مقاسة إزاي؟</label>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — المسافات الوسطية</h3>
+      <div class="field"><label for="slMode">طريقة المسافات الوسطية</label>
         <select id="slMode">
-          <option value="segments" selected>مسافات متتالية — كل مسافة من النقطة اللي قبلها (مثال: من البداية ٢٠، وبعدها ٢٥، وبعدها ٢٠…)</option>
-          <option value="fromStart">مسافات من نقطة البداية — محطات (مثال: ٢٠، ٤٥، ٦٥… من البداية)</option>
-          <option value="fixed">مسافة ثابتة متكررة — محطة كل كام متر على الطول الكلي</option>
+          <option value="segments" selected>مسافات متتالية</option>
+          <option value="fromStart">محطات من البداية</option>
+          <option value="fixed">مسافة ثابتة متكررة</option>
         </select>
       </div>
-      <div class="field" id="slSegWrap"><label for="slSegList">المسافات الوسطية المتتالية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="slSegList" inputmode="decimal" placeholder="مثال: 20، 25، 20، 15"></div>
-      <div class="field" id="slChainWrap" style="display:none"><label for="slChainList">محطات النقاط الوسطية من نقطة البداية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="slChainList" inputmode="decimal" placeholder="مثال: 20، 45، 65، 80"></div>
+      <div class="field" id="slSegWrap"><label for="slSegList">المسافات المتتالية (متر)</label><input type="text" id="slSegList" inputmode="decimal" placeholder="مثال: 20، 25، 20، 15"></div>
+      <div class="field" id="slChainWrap" style="display:none"><label for="slChainList">المحطات من البداية (متر)</label><input type="text" id="slChainList" inputmode="decimal" placeholder="مثال: 20، 45، 65، 80"></div>
       <div class="field" id="slFixedWrap" style="display:none"><label for="slInterval">المسافة الثابتة بين كل محطتين (متر)</label><input type="number" step="any" id="slInterval" placeholder="مثال: 20"></div>
-      <p class="formula">مجموع المسافات الوسطية لازم ما يعدّيش الطول الكلي — ونقطة النهاية بتتحسب دايماً كآخر نقطة في الجدول بمنسوب النهاية اللي كتبته.</p>
     </div>
 
     <div class="actions">
-      <button class="btn btn-primary" id="slCalc" type="button">احسب منسوب كل مسافة</button>
+      <button class="btn btn-primary" id="slCalc" type="button">احسب</button>
       <button class="btn btn-ghost" id="slDemo" type="button">مثال جاهز</button>
       <button class="btn btn-danger" id="slReset" type="button">↺ تصفير</button>
-      <button class="btn btn-pdf" id="slPdf" type="button">📄 حفظ ورقة PDF في الهاتف — المناسيب الوسيطة بكل تفاصيلها</button>
+      <button class="btn btn-pdf" id="slPdf" type="button">📄 حفظ PDF</button>
     </div>
     <p class="empty-note" id="slMsg" style="display:none;margin-top:12px"></p>
     <div id="slOut"></div>
@@ -703,12 +721,11 @@
 <section class="page" id="panel-stakeout-super">
   <div class="page-head"><button class="back-btn" data-go="home" type="button">‹ رجوع</button><span class="page-title">🛣️ الميل الطولي و Super Elivation</span></div>
 <div class="card">
-    <h2>مناسيب السنتر واليمين والشمال على طول باكية — طريق أو كوبري</h2>
-    <p class="sub">ادخل نقطة بداية الباكية ونقطة نهايتها — لكل نقطة اسم وإحداثيات ومنسوب سنتر وميل عرضي يمين وميل عرضي شمال لوحدهم (لأن الميل ممكن يختلف يمين عن شمال) — والأداة هتحسب الطول والميل الطولي منهم تلقائياً، وبعدين اكتب المسافات اللي عايز الحساب عندها — والإخراج هيبقى نقط جاهزة للتوقيع: عند كل مسافة نقطة سنتر ونقطة يمين ونقطة شمال (لو مطلوبين)، وكل نقطة طالعة باسمها وإحداثياتها E و N ومنسوبها وميل جانبها — وإحداثيات اليمين والشمال محسوبة على خط عمودي على المحور (زاوية قائمة ٩٠°) عند نفس المسافة. مع رسومات باين فيها علامة الزاوية القائمة عند كل محطة والمسافات بين التقسيمات، وورقة PDF فيها كل ده. ولو الباكية مش خط مستقيم، ضيف نقطة وسيطة أو أكتر باسمها على المحور بين البداية والنهاية من قسم النقاط الوسيطة — الأداة هتعرف منها إن المحور منحنى، وتحسب سنتر الدائرة ونصف قطرها، والخط العمودي على المنحنى بيبقى في اتجاه سنتر الدائرة.</p>
+    <h2>الميل الطولي و Super Elivation</h2>
 
     <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — نقطة بداية الباكية</h3>
     <div class="row">
-      <div class="field"><label for="seName1">اسم نقطة البداية</label><input type="text" id="seName1" placeholder="مثال: P1 — أو سيبها فاضية وهتتسمى «البداية»"></div>
+      <div class="field"><label for="seName1">اسم نقطة البداية</label><input type="text" id="seName1" placeholder="مثال: P1"></div>
     </div>
     <div class="row">
       <div class="field"><label for="seE1">إحداثي E لنقطة البداية</label><input type="number" step="any" id="seE1" placeholder="مثال: 1000.000"></div>
@@ -718,14 +735,14 @@
       <div class="field"><label for="seLvl1">منسوب السنتر عند البداية (متر)</label><input type="number" step="any" id="seLvl1" placeholder="مثال: 52.400"></div>
     </div>
     <div class="row">
-      <div class="field"><label for="seCrossR1">الميل العرضي يمين عند البداية (%) — موجب = اليمين أعلى من السنتر، سالب = اليمين أوطى</label><input type="number" step="any" id="seCrossR1" placeholder="مثال: 2 — موجب أو سالب أو صفر"></div>
-      <div class="field"><label for="seCrossL1">الميل العرضي شمال عند البداية (%) — موجب = الشمال أعلى من السنتر، سالب = الشمال أوطى</label><input type="number" step="any" id="seCrossL1" placeholder="مثال: -2 — ممكن يختلف عن اليمين"></div>
+      <div class="field"><label for="seCrossR1">الميل العرضي يمين عند البداية (%)</label><input type="number" step="any" id="seCrossR1" placeholder="مثال: 2"></div>
+      <div class="field"><label for="seCrossL1">الميل العرضي شمال عند البداية (%)</label><input type="number" step="any" id="seCrossL1" placeholder="مثال: -2"></div>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
       <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — نقطة نهاية الباكية</h3>
       <div class="row">
-        <div class="field"><label for="seName2">اسم نقطة النهاية</label><input type="text" id="seName2" placeholder="مثال: P2 — أو سيبها فاضية وهتتسمى «النهاية»"></div>
+        <div class="field"><label for="seName2">اسم نقطة النهاية</label><input type="text" id="seName2" placeholder="مثال: P2"></div>
       </div>
       <div class="row">
         <div class="field"><label for="seE2">إحداثي E لنقطة النهاية</label><input type="number" step="any" id="seE2" placeholder="مثال: 1030.000"></div>
@@ -735,18 +752,17 @@
         <div class="field"><label for="seLvl2">منسوب السنتر عند النهاية (متر)</label><input type="number" step="any" id="seLvl2" placeholder="مثال: 53.150"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="seCrossR2">الميل العرضي يمين عند النهاية (%) — موجب = اليمين أعلى من السنتر، سالب = اليمين أوطى</label><input type="number" step="any" id="seCrossR2" placeholder="مثال: 6 — موجب أو سالب أو صفر"></div>
-        <div class="field"><label for="seCrossL2">الميل العرضي شمال عند النهاية (%) — موجب = الشمال أعلى من السنتر، سالب = الشمال أوطى</label><input type="number" step="any" id="seCrossL2" placeholder="مثال: -6 — ممكن يختلف عن اليمين"></div>
+        <div class="field"><label for="seCrossR2">الميل العرضي يمين عند النهاية (%)</label><input type="number" step="any" id="seCrossR2" placeholder="مثال: 6"></div>
+        <div class="field"><label for="seCrossL2">الميل العرضي شمال عند النهاية (%)</label><input type="number" step="any" id="seCrossL2" placeholder="مثال: -6"></div>
       </div>
-      <p class="formula">طول الباكية بيتحسب من إحداثيات البداية والنهاية، والميل الطولي = فرق منسوب السنتر ÷ الطول — مش محتاج تدخلهم بإيدك.</p>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — نقاط وسيطة بين البداية والنهاية (اختياري — لتحديد شكل المحور: مستقيم ولا منحنى)</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — نقاط وسيطة (اختياري)</h3>
       <div id="seMidList"></div>
       <div id="seMidEditor" style="display:none;margin-top:10px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:14px">
         <div class="row">
-          <div class="field"><label for="seMidName">اسم النقطة الوسيطة (اختياري)</label><input type="text" id="seMidName" placeholder="مثال: نقطة وسط المنحنى — أو سيبها فاضية وهتتسمى تلقائياً"></div>
+          <div class="field"><label for="seMidName">اسم النقطة الوسيطة</label><input type="text" id="seMidName" placeholder="مثال: نقطة وسط المنحنى"></div>
         </div>
         <div class="row">
           <div class="field"><label for="seMidE">إحداثي E للنقطة الوسيطة</label><input type="number" step="any" id="seMidE" placeholder="مثال: 1018.200"></div>
@@ -761,46 +777,43 @@
       <div class="actions" style="margin-top:10px">
         <button class="btn btn-ghost" id="seMidAdd" type="button">+ إضافة نقطة</button>
       </div>
-      <p class="formula">لو الباكية خط مستقيم من البداية للنهاية ما تضيفش أي نقطة. ولو الطريق أو الكوبري ماشي في منحنى، دوس «+ إضافة نقطة» واكتب اسم النقطة لو عايز (أو سيبه فاضي وهيتسمى تلقائياً) وإحداثي E وإحداثي N لنقطة واقعة على المنحنى نفسه بين البداية والنهاية ودوس «حفظ النقطة» — وتقدر تضيف أكتر من نقطة بنفس الطريقة، وكل نقطة بتتحفظ باسمها وتظهر في القايمة فوق وتقدر تمسحها بزرار ✕. الأداة هتعرف من النقاط دي إن المحور منحنى مش مستقيم، وتحسب سنتر الدائرة اللي المنحنى جزء منها ونصف قطرها ومكان السنتر — يمين ولا شمال اتجاه السير من البداية للنهاية. وعلى المنحنى اكتب ميل اليمين وميل الشمال كل واحد لوحده زي ما هو مطلوب في الشغل: لو عايز الانحدار ناحية السنتر (السوبر إليفيشن المعتاد) خلّي ميل جهة السنتر سالب (أوطى من السنتر) وميل الجهة الخارجية موجب (أعلى من السنتر)، ولو عايز العكس اعكس الإشارات. النقاط الوسيطة هتظهر في جدول النتائج باسمها ومسافتها من البداية ومناسيبها زي أي نقطة محسوبة.</p>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الأوفستات والنقاط المطلوب حسابها</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الأوفستات</h3>
       <div class="row">
-        <div class="field"><label for="seOffR">أوفست اليمين — من السنتر لحافة اليمين (متر)</label><input type="number" step="any" id="seOffR" placeholder="مثال: 3.65"></div>
-        <div class="field"><label for="seOffL">أوفست الشمال — من السنتر لحافة الشمال (متر)</label><input type="number" step="any" id="seOffL" placeholder="مثال: 3.65"></div>
-        <div class="field"><label for="seSide">النقاط اللي عايز مناسيبها عند كل مسافة</label>
+        <div class="field"><label for="seOffR">أوفست اليمين (متر)</label><input type="number" step="any" id="seOffR" placeholder="مثال: 3.65"></div>
+        <div class="field"><label for="seOffL">أوفست الشمال (متر)</label><input type="number" step="any" id="seOffL" placeholder="مثال: 3.65"></div>
+        <div class="field"><label for="seSide">النقاط المطلوبة</label>
           <select id="seSide">
-            <option value="all" selected>الكل — السنتر واليمين والشمال</option>
+            <option value="all" selected>الكل</option>
             <option value="cR">السنتر واليمين</option>
             <option value="cL">السنتر والشمال</option>
-            <option value="c">السنتر بس</option>
+            <option value="c">السنتر فقط</option>
           </select>
         </div>
       </div>
-      <p class="formula">الميل العرضي بيتكتب يمين وشمال كل واحد لوحده، وكل ميل بيتدرّج لوحده بين البداية والنهاية: منسوب اليمين = منسوب السنتر + (ميل اليمين٪ × أوفست اليمين)، ومنسوب الشمال = منسوب السنتر + (ميل الشمال٪ × أوفست الشمال) — والموجب (+) معناه إن الجهة دي أعلى من السنتر والسالب (−) معناها أوطى منه، فلو الطريق مايل كله على جهة واحدة هتلاقي ميل جهة موجب والتانية سالب، ولو فيه تاج (السنتر أعلى من الجانبين) هتلاقي الميلين سالب. ونقطة اليمين ونقطة الشمال عند كل مسافة واقعة على خط عمودي على المحور عند نقطة السنتر — زاوية قائمة ٩٠° بين الخط العمودي والمحور (على الخط المستقيم عمودي على المستقيم، وعلى المنحنى عمودي على المماس وبيعدّي بسنتر الدائرة) — وإحداثياتهم بتتحسب من كده وبتطلع في جدول النقط. و«اليمين والشمال» وانت ماشي من نقطة البداية لنقطة النهاية.</p>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٥ — المسافات اللي هيتحسب عندها</h3>
-      <div class="field"><label for="seMode">المسافات اللي معاك مقاسة إزاي؟</label>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٥ — المسافات</h3>
+      <div class="field"><label for="seMode">طريقة المسافات</label>
         <select id="seMode">
-          <option value="segments" selected>مسافات متتالية — كل مسافة من النقطة اللي قبلها (مثال: من البداية ١٠، وبعدها ١٠، وبعدها ١٠…)</option>
-          <option value="fromStart">مسافات من نقطة البداية — محطات (مثال: ١٠، ٢٠، ٣٠… من البداية)</option>
-          <option value="fixed">مسافة ثابتة متكررة — محطة كل كام متر على طول الباكية</option>
+          <option value="segments" selected>مسافات متتالية</option>
+          <option value="fromStart">محطات من البداية</option>
+          <option value="fixed">مسافة ثابتة متكررة</option>
         </select>
       </div>
-      <div class="field" id="seSegWrap"><label for="seSegList">المسافات الوسطية المتتالية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="seSegList" inputmode="decimal" placeholder="مثال: 10، 10، 10، 10"></div>
-      <div class="field" id="seChainWrap" style="display:none"><label for="seChainList">محطات النقاط الوسطية من نقطة البداية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="seChainList" inputmode="decimal" placeholder="مثال: 10، 20، 30، 40"></div>
+      <div class="field" id="seSegWrap"><label for="seSegList">المسافات المتتالية (متر)</label><input type="text" id="seSegList" inputmode="decimal" placeholder="مثال: 10، 10، 10، 10"></div>
+      <div class="field" id="seChainWrap" style="display:none"><label for="seChainList">المحطات من البداية (متر)</label><input type="text" id="seChainList" inputmode="decimal" placeholder="مثال: 10، 20، 30، 40"></div>
       <div class="field" id="seFixedWrap" style="display:none"><label for="seInterval">المسافة الثابتة بين كل محطتين (متر)</label><input type="number" step="any" id="seInterval" placeholder="مثال: 10"></div>
-      <p class="formula">مجموع المسافات الوسطية لازم ما يعدّيش طول الباكية — ونقطة النهاية بتتحسب دايماً كآخر نقطة في الجدول بمنسوبها وميلها العرضي اللي كتبتهم.</p>
     </div>
 
     <div class="actions">
-      <button class="btn btn-primary" id="seCalc" type="button">احسب المناسيب على طول الباكية</button>
+      <button class="btn btn-primary" id="seCalc" type="button">احسب</button>
       <button class="btn btn-ghost" id="seDemo" type="button">مثال جاهز</button>
       <button class="btn btn-danger" id="seReset" type="button">↺ تصفير</button>
-      <button class="btn btn-pdf" id="sePdf" type="button">📄 حفظ ورقة PDF في الهاتف — الميل الطولي و Super Elivation بكل تفاصيلها</button>
+      <button class="btn btn-pdf" id="sePdf" type="button">📄 حفظ PDF</button>
     </div>
     <p class="empty-note" id="seMsg" style="display:none;margin-top:12px"></p>
     <div id="seOut"></div>
@@ -826,9 +839,9 @@
       <div class="field"><label for="ccX3">نقطة ٣ — X</label><input type="number" step="any" id="ccX3" placeholder="1010.00"></div>
       <div class="field"><label for="ccY3">نقطة ٣ — Y</label><input type="number" step="any" id="ccY3" placeholder="1080.00"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="ccCalc" type="button">احسب السنتر ونصف القطر</button></div>
+    <div class="actions"><button class="btn btn-primary" id="ccCalc" type="button">احسب</button></div>
     <div id="ccOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="ccPdf" type="button">📄 حفظ ورقة PDF في الهاتف — سنتر الدائرة بكل تفاصيله</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="ccPdf" type="button">📄 حفظ PDF</button></div>
     </div>
 </section>
 
@@ -841,27 +854,27 @@
       <div class="field"><label for="cpCY">السنتر — Y</label><input type="number" step="any" id="cpCY" placeholder="1000.00"></div>
       <div class="field"><label for="cpR">نصف القطر (متر)</label><input type="number" step="any" id="cpR" placeholder="50"></div>
     </div>
-    <div class="actions"><button class="btn btn-ghost btn-sm" id="ccUse" type="button">⭕ استخدم السنتر ونصف القطر من أداة «سنتر الدائرة»</button></div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" id="ccUse" type="button">⭕ استخدم سنتر الدائرة</button></div>
     <div class="row">
-      <div class="field"><label for="cpStart">سمت نقطة البداية من السنتر (درجة °)</label><input type="number" step="any" id="cpStart" value="0" placeholder="0 = شمال السنتر"></div>
-      <div class="field"><label for="cpDir">اتجاه المشي على الحدود</label><select id="cpDir"><option value="cw">مع عقارب الساعة (السمت بيزيد)</option><option value="ccw">عكس عقارب الساعة (السمت بيقل)</option></select></div>
+      <div class="field"><label for="cpStart">سمت نقطة البداية (°)</label><input type="number" step="any" id="cpStart" value="0" placeholder="0 = شمال السنتر"></div>
+      <div class="field"><label for="cpDir">اتجاه المشي على الحدود</label><select id="cpDir"><option value="cw">مع عقارب الساعة</option><option value="ccw">عكس عقارب الساعة</option></select></div>
     </div>
     <div class="row">
-      <div class="field"><label for="cpMode">المسافات اللي معاك مقاسة إزاي؟</label><select id="cpMode"><option value="arc">على الحدود نفسها (طول القوس على المحيط)</option><option value="chord">وتر مستقيم بين كل نقطتين متتاليتين</option></select></div>
-      <div class="field"><label for="cpBase">كل مسافة بتتحسب منين؟</label><select id="cpBase"><option value="prev">من النقطة اللي قبلها (مسافات متتالية)</option><option value="start">من نقطة البداية (كل نقطة بمسافتها من البداية)</option></select></div>
+      <div class="field"><label for="cpMode">طريقة المسافات</label><select id="cpMode"><option value="arc">طول القوس</option><option value="chord">وتر مستقيم</option></select></div>
+      <div class="field"><label for="cpBase">كل مسافة بتتحسب منين؟</label><select id="cpBase"><option value="prev">مسافات متتالية</option><option value="start">من نقطة البداية</option></select></div>
     </div>
-    <div class="field"><label for="cpDists">مسافات النقاط على الحدود (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="cpDists" inputmode="decimal" placeholder="مثال: 10، 15، 20، 12.5"></div>
-    <div class="actions"><button class="btn btn-primary" id="cpCalc" type="button">احسب إحداثيات النقاط</button></div>
+    <div class="field"><label for="cpDists">مسافات النقاط (متر)</label><input type="text" id="cpDists" inputmode="decimal" placeholder="مثال: 10، 15، 20، 12.5"></div>
+    <div class="actions"><button class="btn btn-primary" id="cpCalc" type="button">احسب</button></div>
     <div id="cpOut"></div>
     <canvas id="cpCanvas" width="680" height="380" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم الدائرة والنقاط"></canvas>
-    <div class="actions"><button class="btn btn-pdf" id="cpPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نقاط حدود الدائرة بكل تفاصيلها</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="cpPdf" type="button">📄 حفظ PDF</button></div>
     </div>
 </section>
 
 <section class="page" id="panel-stakeout-line">
   <div class="page-head"><button class="back-btn" data-go="stakeout" type="button">‹ رجوع</button><span class="page-title">➗ تقسيم خط وأوفست</span></div>
 <div class="card">
-    <h2>➗ تقسيم خط بين نقطتين + أوفست</h2>
+    <h2>➗ تقسيم خط وأوفست</h2>
     <div class="row">
       <div class="field"><label for="ldX1">نقطة البداية P1 — X</label><input type="number" step="any" id="ldX1" placeholder="1000.00"></div>
       <div class="field"><label for="ldY1">نقطة البداية P1 — Y</label><input type="number" step="any" id="ldY1" placeholder="1000.00"></div>
@@ -873,29 +886,29 @@
     <div class="row">
       <div class="field"><label for="ldMode">طريقة تقسيم الخط</label>
         <select id="ldMode">
-          <option value="fixed" selected>بمسافة ثابتة — محطة كل كام متر</option>
+          <option value="fixed" selected>بمسافة ثابتة</option>
           <option value="count">بعدد أقسام متساوية</option>
-          <option value="list">بمسافات معينة من البداية (قائمة)</option>
+          <option value="list">بمسافات من البداية</option>
         </select>
       </div>
       <div class="field" id="ldStepWrap"><label for="ldStep">المسافة الثابتة بين كل محطتين (متر)</label><input type="number" step="any" id="ldStep" placeholder="10"></div>
       <div class="field" id="ldCountWrap" style="display:none"><label for="ldCount">عدد الأقسام المتساوية</label><input type="number" step="1" id="ldCount" placeholder="5"></div>
     </div>
-    <div class="field" id="ldListWrap" style="display:none"><label for="ldList">المسافات من نقطة البداية (متر) — اكتبها ورا بعض وافصل بينها بفاصلة أو مسافة</label><input type="text" id="ldList" inputmode="decimal" placeholder="مثال: 5، 12.5، 20، 33"></div>
+    <div class="field" id="ldListWrap" style="display:none"><label for="ldList">المسافات من البداية (متر)</label><input type="text" id="ldList" inputmode="decimal" placeholder="مثال: 5، 12.5، 20، 33"></div>
     <div class="row">
-      <div class="field"><label for="ldOffR">أوفست يمين الخط (متر) — اختياري</label><input type="number" step="any" id="ldOffR" placeholder="0 = بدون أوفست"></div>
-      <div class="field"><label for="ldOffL">أوفست شمال الخط (متر) — اختياري</label><input type="number" step="any" id="ldOffL" placeholder="0 = بدون أوفست"></div>
+      <div class="field"><label for="ldOffR">أوفست اليمين (متر)</label><input type="number" step="any" id="ldOffR" placeholder="0 = بدون أوفست"></div>
+      <div class="field"><label for="ldOffL">أوفست الشمال (متر)</label><input type="number" step="any" id="ldOffL" placeholder="0 = بدون أوفست"></div>
       <div class="field"><label for="ldEnd">نقطة النهاية P2 نفسها</label>
         <select id="ldEnd">
-          <option value="yes" selected>تظهر دايماً كآخر محطة</option>
-          <option value="no">لأ — لحد آخر محطة تقسيم بس</option>
+          <option value="yes" selected>تظهر كآخر محطة</option>
+          <option value="no">لا تظهر</option>
         </select>
       </div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="ldCalc" type="button">احسب إحداثيات المحطات والأوفست</button></div>
+    <div class="actions"><button class="btn btn-primary" id="ldCalc" type="button">احسب</button></div>
     <div id="ldOut"></div>
     <canvas id="ldCanvas" width="680" height="380" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم الخط والمحطات والأوفست"></canvas>
-    <div class="actions"><button class="btn btn-pdf" id="ldPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تقسيم الخط والأوفست بكل تفاصيله</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="ldPdf" type="button">📄 حفظ PDF</button></div>
     </div>
 </section>
 
@@ -913,7 +926,7 @@
 <section class="page" id="panel-level-quick">
   <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">⚡ ميزانية سريعة</span></div>
 <div class="card">
-    <h2>ميزانية سريعة — سطح ميزان واحد</h2>
+    <h2>ميزانية سريعة</h2>
     <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — نقطة الروبير وسطح الميزان</h3>
     <div class="row">
       <div class="field"><label for="svBmName">اسم نقطة الروبير</label><input type="text" id="svBmName" value="روبير" placeholder="مثال: روبير المدخل"></div>
@@ -922,18 +935,17 @@
     </div>
     <div class="results" style="margin-top:6px">
       <div class="stat hl"><div class="k">منسوب سطح الميزان (HI)</div><div class="v"><span class="num" id="svHI">—</span> <small>متر</small></div></div>
-      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">منسوب سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
     </div>
     <p class="empty-note" id="svHiNote" style="margin-top:12px">اكتب منسوب الروبير والقراءة عليه.</p>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — نقاط جديدة: الاسم والقراءة ← منسوب النقطة</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — النقاط</h3>
       <div class="row">
-        <div class="field" style="flex:2 1 200px"><label for="svPtName">اسم النقطة (سمّيها زي ما انت محتاج)</label><input type="text" id="svPtName" placeholder="مثال: أول الشارع / غطاء البلاعة / ركن الأرض"></div>
+        <div class="field" style="flex:2 1 200px"><label for="svPtName">اسم النقطة</label><input type="text" id="svPtName" placeholder="مثال: أول الشارع"></div>
         <div class="field"><label for="svPtReading">قراءة القامة على النقطة (متر)</label><input type="number" step="any" id="svPtReading" placeholder="1.265"></div>
       </div>
       <div class="actions" style="margin-top:2px">
-        <button class="btn btn-primary" id="svAdd" type="button">+ أضف النقطة واحسب منسوبها</button>
+        <button class="btn btn-primary" id="svAdd" type="button">+ أضف النقطة</button>
       </div>
       <p class="empty-note" id="svMsg" style="display:none;margin-top:12px"></p>
       <div id="svListWrap" style="margin-top:14px">
@@ -946,8 +958,8 @@
         </div>
       </div>
       <div class="actions">
-        <button class="btn btn-pdf" id="svPdf" type="button">📄 حفظ ورقة PDF في الهاتف — الميزانية السريعة بكل تفاصيلها</button>
-        <button class="btn btn-danger" id="svReset" type="button">↺ تصفير من الأول — مسح كل حاجة والبدء من جديد</button>
+        <button class="btn btn-pdf" id="svPdf" type="button">📄 حفظ PDF</button>
+        <button class="btn btn-danger" id="svReset" type="button">↺ تصفير</button>
       </div>
       </div>
   </div>
@@ -956,7 +968,7 @@
 <section class="page" id="panel-level-table">
   <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">📋 تحقيق ميزانية</span></div>
 <div class="card">
-    <h2>تحقيق ميزانية — طريقة منسوب سطح الميزان (تحقيق وتقفيل الميزانية: محطات ونقاط دوران ونقاط وسيطة)</h2>
+    <h2>تحقيق ميزانية</h2>
     <div class="row">
       <div class="field" style="max-width:260px"><label for="bmElev">منسوب الروبير BM (متر)</label><input type="number" step="any" id="bmElev" value="100.000"></div>
     </div>
@@ -966,12 +978,11 @@
         <tbody id="lvlBody"></tbody>
       </table>
     </div>
-    <p class="formula">أول نقطة في الجدول خلفية BS فقط (المتوسطة والأمامية مقفولين عندها)، وآخر نقطة أمامية FS فقط (الخلفية والمتوسطة مقفولين عندها) — الميزانية بتبدأ بخلفية على الروبير وبتتقفل بأمامية على نقطة الإغلاق. خانة «متوسطات IS» في النص بين الخلفية والأمامية: حط فيها قراءات النقاط الوسيطة اللي مفيش عندها نقطة دوران — منسوب النقطة = منسوب سطح الميزان − المتوسطة، ومش بتغيّر منسوب سطح الميزان ومش بتدخل في مجموع الأماميات ولا في التحقق الحسابي بتاع تقفيل الميزانية. عند نقطة الدوران بيظهر في صفها منسوب النقطة ومنسوب سطح ميزان جديد: منسوب النقطة بييجي من سطح الميزان القديم (سطح الميزان القديم − قراءة الأمامية FS)، وسطح الميزان الجديد = منسوب نفس النقطة + قراءة الخلفية BS من الوقفة الجديدة، وكل المناسيب اللي بتتحسب بعدها بتتحسب من سطح الميزان الجديد. ونقطة الدوران ممكن تتكتب في صف واحد (أمامية وخلفية مع بعض) أو في صفين ورا بعض بنفس الاسم: صف أمامية FS يقفل الوقفة القديمة وصف خلفية BS يفتح الوقفة الجديدة — والحساب واحد في الحالتين.</p>
     <div class="actions">
       <button class="btn btn-ghost" id="lvlAdd">+ إضافة محطة</button>
       <button class="btn btn-ghost" id="lvlDemo">مثال جاهز</button>
       <button class="btn btn-danger" id="lvlReset">تصفير</button>
-      <button class="btn btn-pdf" id="lvlPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحقيق الميزانية بكل تفاصيلها</button>
+      <button class="btn btn-pdf" id="lvlPdf" type="button">📄 حفظ PDF</button>
     </div>
     <div id="lvlOut"></div>
     </div>
@@ -980,7 +991,7 @@
 <section class="page" id="panel-level-grid">
   <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">🕸️ الميزانية الشبكية</span></div>
 <div class="card">
-    <h2>🕸️ الميزانية الشبكية — حجوم الحفر والردم</h2>
+    <h2>🕸️ الميزانية الشبكية</h2>
     <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — الروبير وسطح الميزان</h3>
     <div class="row">
       <div class="field"><label for="grBmName">اسم نقطة الروبير</label><input type="text" id="grBmName" value="روبير" placeholder="مثال: روبير الموقع"></div>
@@ -989,15 +1000,14 @@
     </div>
     <div class="results" style="margin-top:6px">
       <div class="stat hl"><div class="k">منسوب سطح الميزان (HI)</div><div class="v"><span class="num" id="grHI">—</span> <small>متر</small></div></div>
-      <div class="stat"><div class="k">المعادلة</div><div class="v" style="font-size:.95rem;font-weight:700">منسوب سطح الميزان = منسوب الروبير + القراءة عليه</div></div>
     </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
       <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — أبعاد الشبكة</h3>
       <div class="row">
-        <div class="field"><label for="grCols">عدد الأعمدة (نقاط في الصف الواحد)</label><input type="number" step="1" id="grCols" value="4"></div>
+        <div class="field"><label for="grCols">عدد الأعمدة</label><input type="number" step="1" id="grCols" value="4"></div>
         <div class="field"><label for="grRows">عدد الصفوف</label><input type="number" step="1" id="grRows" value="3"></div>
-        <div class="field"><label for="grDX">المسافة بين النقاط في الصف (متر)</label><input type="number" step="any" id="grDX" value="10"></div>
+        <div class="field"><label for="grDX">المسافة بين النقاط (متر)</label><input type="number" step="any" id="grDX" value="10"></div>
         <div class="field"><label for="grDY">المسافة بين الصفوف (متر)</label><input type="number" step="any" id="grDY" value="10"></div>
       </div>
       <div class="actions" style="margin-top:2px">
@@ -1009,17 +1019,17 @@
       </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — المنسوب الإنشائي وحجوم الحفر والردم</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — المنسوب الإنشائي</h3>
       <div class="row">
-        <div class="field"><label for="grForm">المنسوب الإنشائي عند أول نقطة A1 (متر)</label><input type="number" step="any" id="grForm" placeholder="100.500"></div>
-        <div class="field"><label for="grSlopeX">ميل إنشائي في اتجاه الأعمدة X (%) — اختياري</label><input type="number" step="any" id="grSlopeX" value="0"></div>
-        <div class="field"><label for="grSlopeY">ميل إنشائي في اتجاه الصفوف Y (%) — اختياري</label><input type="number" step="any" id="grSlopeY" value="0"></div>
+        <div class="field"><label for="grForm">المنسوب الإنشائي A1 (متر)</label><input type="number" step="any" id="grForm" placeholder="100.500"></div>
+        <div class="field"><label for="grSlopeX">ميل X (%)</label><input type="number" step="any" id="grSlopeX" value="0"></div>
+        <div class="field"><label for="grSlopeY">ميل Y (%)</label><input type="number" step="any" id="grSlopeY" value="0"></div>
       </div>
       <div id="grOut"></div>
       <canvas id="grCanvas" width="720" height="440" style="width:100%;height:auto;display:none;background:#1e1e1e;border-radius:10px;margin-top:12px" aria-label="رسم الشبكة وخلايا الحفر والردم"></canvas>
       <div class="actions">
-        <button class="btn btn-pdf" id="grPdf" type="button">📄 حفظ ورقة PDF في الهاتف — الميزانية الشبكية وحجوم الحفر والردم بكل تفاصيلها</button>
-        <button class="btn btn-danger" id="grReset" type="button">↺ تصفير من الأول — مسح الشبكة وكل القراءات</button>
+        <button class="btn btn-pdf" id="grPdf" type="button">📄 حفظ PDF</button>
+        <button class="btn btn-danger" id="grReset" type="button">↺ تصفير</button>
       </div>
       </div>
   </div>
@@ -1028,10 +1038,10 @@
 <section class="page" id="panel-level-sewer">
   <div class="page-head"><button class="back-btn" data-go="level" type="button">‹ رجوع</button><span class="page-title">🚰 مناسيب خطوط الصرف</span></div>
 <div class="card">
-    <h2>🚰 مناسيب خطوط الصرف بالميل — الأقطار والميول الدنيا بالكود المصري</h2>
+    <h2>🚰 مناسيب خطوط الصرف</h2>
     <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">١ — القطر والميل</h3>
     <div class="row">
-      <div class="field"><label for="swDia">قطر الماسورة (مم) — بأقطار جدول الكود</label>
+      <div class="field"><label for="swDia">قطر الماسورة (مم)</label>
         <select id="swDia">
           <option value="200">٢٠٠ مم (٨ بوصة)</option>
           <option value="230">٢٣٠ مم (٩ بوصة)</option>
@@ -1046,30 +1056,29 @@
           <option value="690">٦٩٠ مم (٢٧ بوصة)</option>
           <option value="760">٧٦٠ مم (٣٠ بوصة)</option>
           <option value="910">٩١٠ مم (٣٦ بوصة)</option>
-          <option value="custom">قطر آخر — اكتبه بنفسك</option>
+          <option value="custom">قطر آخر</option>
         </select>
       </div>
       <div class="field" id="swDiaCustomWrap" style="display:none"><label for="swDiaCustom">القطر المخصص (مم)</label><input type="number" step="any" id="swDiaCustom" placeholder="1000"></div>
-      <div class="field"><label for="swSlopeMode">طريقة الميل — اختار واحدة من الاتنين</label>
+      <div class="field"><label for="swSlopeMode">طريقة الميل</label>
         <select id="swSlopeMode">
-          <option value="code" selected>الميل بالكود المصري — أقل ميل مسموح للقطر</option>
-          <option value="custom">الميل اليدوي — اكتب الميل بنفسك</option>
+          <option value="code" selected>الميل بالكود المصري</option>
+          <option value="custom">الميل اليدوي</option>
         </select>
       </div>
     </div>
     <div class="row">
-      <div class="field"><label for="swSlopePct">الميل (%) — للميل اليدوي</label><input type="number" step="any" id="swSlopePct" placeholder="0.22"></div>
-      <div class="field"><label for="swSlopeRatio">الميل كنسبة 1 : X — للميل اليدوي</label><input type="number" step="any" id="swSlopeRatio" placeholder="455"></div>
+      <div class="field"><label for="swSlopePct">الميل (%)</label><input type="number" step="any" id="swSlopePct" placeholder="0.22"></div>
+      <div class="field"><label for="swSlopeRatio">الميل 1 : X</label><input type="number" step="any" id="swSlopeRatio" placeholder="455"></div>
       <div class="field"><label for="swMinSlope">أقل ميل بالكود المصري لهذا القطر</label><input type="text" id="swMinSlope" readonly tabindex="-1"></div>
     </div>
-    <p class="formula">اختار طريقة الميل اللي هنمشي عليها: «الميل بالكود المصري» بياخد أقل ميل مسموح لقطر الماسورة من جدول الكود تلقائياً، و«الميل اليدوي» بيخليك تكتب الميل بنفسك بالنسبة المئوية أو كنسبة 1 : X — وكل الحسابات (الـ Invert وقاع الحفر والسرعة) بتتم على الميل اللي اخترته.</p>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — بداية الخط والمنهولات (تُضاف يدوياً واحداً واحداً)</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٢ — المنهولات</h3>
       <div class="row">
         <div class="field"><label for="swPrefix">بادئة أسماء المنهولات الجديدة</label><input type="text" id="swPrefix" value="M" placeholder="M أو منهول"></div>
         <div class="field"><label for="swStartInv">منسوب قاع الماسورة (Invert) عند منهول البداية (متر)</label><input type="number" step="any" id="swStartInv" placeholder="45.200"></div>
-        <div class="field"><label for="swBedDepth">سمك الفرشة تحت الـ Invert — قاع الحفر تحته بـ (متر)</label><input type="number" step="any" id="swBedDepth" value="0.10"></div>
+        <div class="field"><label for="swBedDepth">سمك الفرشة (متر)</label><input type="number" step="any" id="swBedDepth" value="0.10"></div>
       </div>
       <div class="tbl-wrap">
         <table style="min-width:560px">
@@ -1080,25 +1089,23 @@
       <div class="actions" style="margin-top:8px">
         <button class="btn btn-ghost btn-sm" id="swAddMh" type="button">+ إضافة منهول</button>
       </div>
-      <p class="formula">كل منهول بتضيفه بنفسك: اكتب اسمه والمسافة من المنهول اللي قبله ومنسوب الأرض الطبيعية عنده — والـ Invert بيتحسب لوحده من الميل، وقاع الحفر = الـ Invert − ٠٫١٠ م (سمك الفرشة).</p>
       </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — منسوب سطح الميزان HI (من الروبير)</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٣ — منسوب سطح الميزان HI</h3>
       <div class="row">
         <div class="field"><label for="swBenchLevel">منسوب الروبير (متر)</label><input type="number" step="any" id="swBenchLevel" placeholder="48.000"></div>
         <div class="field"><label for="swBenchReading">قراءة القامة على الروبير BS (متر)</label><input type="number" step="any" id="swBenchReading" placeholder="1.250"></div>
-        <div class="field"><label for="swHI">منسوب سطح الميزان HI (متر) — محسوب</label><input type="text" id="swHI" readonly tabindex="-1"></div>
+        <div class="field"><label for="swHI">منسوب سطح الميزان HI (متر)</label><input type="text" id="swHI" readonly tabindex="-1"></div>
       </div>
-      <p class="formula">منسوب سطح الميزان HI = منسوب الروبير + قراءة القامة عليه. وبناءً عليه بتطلع قراءة القامة المتوقعة على الأرض الطبيعية عند كل منهول = HI − منسوب الأرض — وبتظهر في جدول النتائج وورقة الـ PDF.</p>
       </div>
 
     <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الحساب والتصدير</h3>
+      <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800">٤ — الحساب</h3>
       <div class="actions" style="margin-top:2px">
         <button class="btn btn-ghost" id="swDemo" type="button">مثال جاهز</button>
         <button class="btn btn-danger" id="swReset" type="button">↺ تصفير</button>
-        <button class="btn btn-pdf" id="swPdf" type="button">📄 حفظ ورقة PDF في الهاتف — مناسيب خط الصرف بكل تفاصيلها</button>
+        <button class="btn btn-pdf" id="swPdf" type="button">📄 حفظ PDF</button>
       </div>
       <p class="empty-note" id="swMsg" style="display:none;margin-top:12px"></p>
       <div id="swOut"></div>
@@ -1150,7 +1157,7 @@
       </div>
       <div id="areaOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="areaPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات المساحة بكل تفاصيله</button>
+        <button class="btn btn-pdf" id="areaPdf" type="button">📄 حفظ PDF</button>
       </div>
       </div>
 </section>
@@ -1189,7 +1196,7 @@
       </div>
       <div id="lenOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="lenPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الطول بكل تفاصيله</button>
+        <button class="btn btn-pdf" id="lenPdf" type="button">📄 حفظ PDF</button>
       </div>
     </div>
 </section>
@@ -1218,7 +1225,7 @@
       </div>
       <div id="volOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="volPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الحجم بكل تفاصيله</button>
+        <button class="btn btn-pdf" id="volPdf" type="button">📄 حفظ PDF</button>
       </div>
     </div>
 </section>
@@ -1245,7 +1252,7 @@
       </div>
       <div id="wgtOut"></div>
       <div class="actions">
-        <button class="btn btn-pdf" id="wgtPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الوزن بكل تفاصيله</button>
+        <button class="btn btn-pdf" id="wgtPdf" type="button">📄 حفظ PDF</button>
       </div>
       </div>
 </section>
@@ -1270,7 +1277,7 @@
     </div>
     <div id="angOut"></div>
     <div class="actions">
-      <button class="btn btn-pdf" id="angPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل وحدات الزوايا بكل تفاصيله</button>
+      <button class="btn btn-pdf" id="angPdf" type="button">📄 حفظ PDF</button>
     </div>
     </div>
 </section>
@@ -1278,10 +1285,10 @@
 <section class="page" id="panel-convert-dms">
   <div class="page-head"><button class="back-btn" data-go="convert" type="button">‹ رجوع</button><span class="page-title">🌐 عشري ⇄ DMS</span></div>
 <div class="card">
-    <h2>تحويل الإحداثيات الجغرافية: عشري ⇄ درجات ودقائق وثوانٍ</h2>
+    <h2>عشري ⇄ DMS</h2>
     <div class="grid2">
       <div>
-        <div class="field"><label for="ddVal">قيمة عشرية (مثال: خط عرض القاهرة)</label><input type="number" step="any" id="ddVal" value="30.04442000"></div>
+        <div class="field"><label for="ddVal">قيمة عشرية</label><input type="number" step="any" id="ddVal" value="30.04442000"></div>
         <div class="actions"><button class="btn btn-primary" id="dd2dms">حوّل إلى DMS</button></div>
         <div id="ddOut"></div>
       </div>
@@ -1296,7 +1303,7 @@
       </div>
     </div>
     <div class="actions">
-      <button class="btn btn-pdf" id="dmsPdf" type="button">📄 حفظ ورقة PDF في الهاتف — تحويل عشري ⇄ DMS بكل تفاصيله</button>
+      <button class="btn btn-pdf" id="dmsPdf" type="button">📄 حفظ PDF</button>
     </div>
   </div>
 </section>
@@ -1305,23 +1312,22 @@
   <div class="page-head"><button class="back-btn" data-go="convert" type="button">‹ رجوع</button><span class="page-title">🗺️ تحويل UTM</span></div>
 
 <div class="card">
-    <h2>📋 التحويل الدفعي — أكثر من إحداثي دفعة واحدة</h2>
+    <h2>📋 التحويل الدفعي</h2>
     <div class="actions" style="margin-top:0">
-      <button class="btn btn-amber btn-sm" id="utmDirToggle" type="button" aria-pressed="false">🔀 اتجاه التحويل: خط عرض وطول ← UTM — دوس للتبديل للعكس</button>
+      <button class="btn btn-amber btn-sm" id="utmDirToggle" type="button" aria-pressed="false">🔀 خط عرض وطول ← UTM</button>
       <span id="utmRevHemiWrap" style="display:none;align-items:center;gap:6px">
         <label for="utmRevHemi" style="font-weight:700">نصف الكرة</label>
         <select id="utmRevHemi"><option value="N" selected>شمالي (N)</option><option value="S">جنوبي (S)</option></select>
       </span>
     </div>
-    <p class="sub" id="utmBatchSub">أضف النقاط سطر ورا سطر (الاسم + خط العرض + خط الطول)، أو أضف نقطة من موقعك الحالي أو بالضغط على الخريطة تحت، وبعدين دوس «حوّل الكل دفعة واحدة». إحداثيات UTM الناتجة بتظهر بأرقام صافية بدون فواصل آلاف (مثال: 286235.003).</p>
     <div class="actions" style="margin-top:0">
       <button class="btn btn-primary btn-sm" id="utmAddRow" type="button">+ إضافة نقطة</button>
-      <button class="btn btn-amber btn-sm" id="utmAddGps" type="button">📍 أضف موقعي الحالي (GPS)</button>
-      <button class="btn btn-ghost btn-sm" id="utmPickBtn" type="button" aria-pressed="false">🗺️ أضف بالضغط على الخريطة</button>
+      <button class="btn btn-amber btn-sm" id="utmAddGps" type="button">📍 موقعي الحالي</button>
+      <button class="btn btn-ghost btn-sm" id="utmPickBtn" type="button" aria-pressed="false">🗺️ بالضغط على الخريطة</button>
       <button class="btn btn-ghost btn-sm" id="utmPasteBtn" type="button" aria-expanded="false">📋 لصق قائمة إحداثيات</button>
     </div>
     <div id="utmPasteWrap" style="display:none;margin-top:12px">
-      <div class="field"><label for="utmPaste" id="utmPasteLabel">الصق الإحداثيات — كل سطر نقطة واحدة بالشكل: الاسم، خط العرض، خط الطول (أو خط العرض وخط الطول بس)</label>
+      <div class="field"><label for="utmPaste" id="utmPasteLabel">الصق الإحداثيات</label>
       <textarea id="utmPaste" rows="5" dir="ltr" style="width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 12px;font-family:'IBM Plex Mono',monospace;font-size:.95rem" placeholder="Point A, 30.04442000, 31.23571200&#10;Point B, 27.74050000, 30.84690000"></textarea></div>
       <div class="actions"><button class="btn btn-primary btn-sm" id="utmPasteImport" type="button">استيراد الأسطر للجدول</button></div>
     </div>
@@ -1332,16 +1338,16 @@
       </table>
     </div>
     <div class="actions">
-      <button class="btn btn-primary" id="utmBatchConvert" type="button">🔄 حوّل الكل دفعة واحدة</button>
+      <button class="btn btn-primary" id="utmBatchConvert" type="button">🔄 حوّل الكل</button>
       <button class="btn btn-danger" id="utmBatchClear" type="button">مسح الكل</button>
     </div>
     <div id="utmBatchStatus" style="margin-top:10px;font-weight:700;min-height:1.4em"></div>
     <div id="utmBatchOut"></div>
     <div class="actions" id="utmBatchActions" style="display:none">
-      <button class="btn btn-primary btn-sm" id="utmShowAll" type="button">🗺️ عرض الكل على الخريطة</button>
+      <button class="btn btn-primary btn-sm" id="utmShowAll" type="button">🗺️ عرض على الخريطة</button>
       <button class="btn btn-ghost btn-sm" id="utmCopy" type="button">📋 نسخ النتائج</button>
-      <button class="btn btn-pdf btn-sm" id="utmExpPdf" type="button">📄 تصدير PDF</button>
-      <button class="btn btn-amber btn-sm" id="utmExpXlsx" type="button">📊 تصدير إكسيل (Excel)</button>
+      <button class="btn btn-pdf btn-sm" id="utmExpPdf" type="button">📄 حفظ PDF</button>
+      <button class="btn btn-amber btn-sm" id="utmExpXlsx" type="button">📊 تصدير Excel</button>
       <button class="btn btn-ghost btn-sm" id="utmExpCsv" type="button">⬇ تصدير CSV</button>
       <button class="btn btn-ghost btn-sm" id="utmExpKml" type="button">⬇ تصدير KML</button>
       <button class="btn btn-ghost btn-sm" id="utmExpDxf" type="button">⬇ تصدير DXF</button>
@@ -1351,7 +1357,7 @@
 <div class="card">
     <h2>🗺️ النقاط على الخريطة</h2>
     <div id="utmMap" aria-label="خريطة نقاط UTM المحوّلة"></div>
-    <p class="formula" id="utmMapHint">النقاط المحوّلة هتظهر هنا على الخريطة. ولو فعّلت «أضف بالضغط على الخريطة» كل ضغطة هتضيف سطر جديد في جدول التحويل الدفعي.</p>
+    <p class="formula" id="utmMapHint" style="margin:0"></p>
     </div>
 </section>
 
@@ -1488,7 +1494,7 @@
 
       <div class="calc-hist" id="calcHist"></div>
       <div class="actions" style="margin-top:14px">
-        <button class="btn btn-pdf" id="calcPdf" type="button">📄 حفظ ورقة PDF في الهاتف — سجل عمليات الآلة الحاسبة</button>
+        <button class="btn btn-pdf" id="calcPdf" type="button">📄 حفظ PDF</button>
       </div>
     </div>
   </div>
@@ -1542,7 +1548,7 @@
       </div>
     </div>
     <div id="lwUOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwUPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة تحويل وحدات المساحة</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwUPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1559,7 +1565,6 @@
       <text x="76" y="98" text-anchor="middle">ج</text>
       <text x="224" y="98" text-anchor="middle">ب</text>
     </svg></figure>
-    <div class="law-fx">ا ، ب ، ج هي أطوال الأضلاع — وكل ضلع يقابل الزاوية اللي بنفس اسمه (الضلع ا يقابل الزاوية أ ، وهكذا).</div>
     <div class="map-toolbar" role="group" aria-label="طريقة حساب المثلث">
       <button class="layer-btn active" data-tm="bh" type="button">قاعدة وارتفاع</button>
       <button class="layer-btn" data-tm="sss" type="button">الأضلاع الثلاثة</button>
@@ -1578,23 +1583,23 @@
     </div>
 
     <div class="tmp" id="tmp-sss">
-      <div class="law-fx">قانون هيرون: ح = (ا + ب + ج) ÷ ٢ &nbsp;،&nbsp; المساحة = √[ ح × (ح − ا) × (ح − ب) × (ح − ج) ]<br>والزوايا بقانون جيب التمام: جتا أ = (ب² + ج² − ا²) ÷ (٢ × ب × ج)</div>
+      <div class="law-fx">قانون هيرون: ح = (ا + ب + ج) ÷ ٢ &nbsp;،&nbsp; المساحة = √[ ح × (ح − ا) × (ح − ب) × (ح − ج) ]<br>جتا أ = (ب² + ج² − ا²) ÷ (٢ × ب × ج)</div>
       <div class="row">
         <div class="field"><label for="lwTA">الضلع ا (م)</label><input type="number" step="any" id="lwTA"></div>
         <div class="field"><label for="lwTB2">الضلع ب (م)</label><input type="number" step="any" id="lwTB2"></div>
         <div class="field"><label for="lwTC">الضلع ج (م)</label><input type="number" step="any" id="lwTC"></div>
       </div>
-      <div class="actions"><button class="btn btn-primary" id="lwTSSSCalc" type="button">احسب المساحة والزوايا</button></div>
+      <div class="actions"><button class="btn btn-primary" id="lwTSSSCalc" type="button">احسب</button></div>
     </div>
 
     <div class="tmp" id="tmp-sas">
-      <div class="law-fx">الضلع المقابل للزاوية المحصورة بقانون جيب التمام: ا² = ب² + ج² − ٢ × ب × ج × جتا أ<br>والمساحة = ½ × ب × ج × جا أ</div>
+      <div class="law-fx">ا² = ب² + ج² − ٢ × ب × ج × جتا أ<br>والمساحة = ½ × ب × ج × جا أ</div>
       <div class="row">
         <div class="field"><label for="lwTSB">الضلع ب (م)</label><input type="number" step="any" id="lwTSB"></div>
         <div class="field"><label for="lwTSC">الضلع ج (م)</label><input type="number" step="any" id="lwTSC"></div>
         <div class="field"><label for="lwTSAng">الزاوية المحصورة أ (°)</label><input type="number" step="any" id="lwTSAng"></div>
       </div>
-      <div class="actions"><button class="btn btn-primary" id="lwTSASCalc" type="button">احسب الضلع والزوايا والمساحة</button></div>
+      <div class="actions"><button class="btn btn-primary" id="lwTSASCalc" type="button">احسب</button></div>
     </div>
 
     <div class="tmp" id="tmp-asa">
@@ -1604,7 +1609,7 @@
         <div class="field"><label for="lwTAaB">الزاوية ب (°)</label><input type="number" step="any" id="lwTAaB"></div>
         <div class="field"><label for="lwTAaC">الزاوية ج (°)</label><input type="number" step="any" id="lwTAaC"></div>
       </div>
-      <div class="actions"><button class="btn btn-primary" id="lwTASACalc" type="button">احسب باقي الأضلاع والمساحة</button></div>
+      <div class="actions"><button class="btn btn-primary" id="lwTASACalc" type="button">احسب</button></div>
     </div>
 
     <div class="tmp" id="tmp-equi">
@@ -1616,7 +1621,7 @@
     </div>
 
     <div id="lwTriOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwTriPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المثلث بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwTriPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1636,15 +1641,15 @@
       <text class="sm" x="86" y="58">∠أ</text>
       <text class="sm" x="216" y="152">∠ج</text>
     </svg></figure>
-    <div class="law-fx">نظرية فيثاغورث: الوتر² = أ² + ب² &nbsp;—&nbsp; وأي ضلع قائمة: أ² = الوتر² − ب² (طرح ، مش قسمة)<br>ظا (الزاوية) = المقابل ÷ المجاور &nbsp;—&nbsp; والمساحة = ½ × أ × ب</div>
+    <div class="law-fx">نظرية فيثاغورث: الوتر² = أ² + ب² &nbsp;—&nbsp; وأي ضلع قائمة: أ² = الوتر² − ب²<br>ظا (الزاوية) = المقابل ÷ المجاور &nbsp;—&nbsp; والمساحة = ½ × أ × ب</div>
     <div class="row">
       <div class="field"><label for="lwRA">الضلع أ (م)</label><input type="number" step="any" id="lwRA" placeholder="اترك واحداً فاضياً"></div>
       <div class="field"><label for="lwRB">الضلع ب (م)</label><input type="number" step="any" id="lwRB" placeholder="اترك واحداً فاضياً"></div>
       <div class="field"><label for="lwRH">الوتر ج (م)</label><input type="number" step="any" id="lwRH" placeholder="اترك واحداً فاضياً"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwRCalc" type="button">احسب الضلع والزوايا والمساحة</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwRCalc" type="button">احسب</button></div>
     <div id="lwROut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwRPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المثلث القائم بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1665,7 +1670,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwSCalc" type="button">احسب</button></div>
     <div id="lwSOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwSPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المربع بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwSPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1687,7 +1692,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRcCalc" type="button">احسب</button></div>
     <div id="lwRcOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwRcPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب المستطيل بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRcPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1706,11 +1711,11 @@
     <div class="row">
       <div class="field"><label for="lwPB">القاعدة (م)</label><input type="number" step="any" id="lwPB"></div>
       <div class="field"><label for="lwPH">الارتفاع (م)</label><input type="number" step="any" id="lwPH"></div>
-      <div class="field"><label for="lwPS">الضلع الجانبي (م) — اختياري للمحيط</label><input type="number" step="any" id="lwPS"></div>
+      <div class="field"><label for="lwPS">الضلع الجانبي (م)</label><input type="number" step="any" id="lwPS"></div>
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwPCalc" type="button">احسب</button></div>
     <div id="lwPOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwPPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة متوازي الأضلاع بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwPPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1732,12 +1737,12 @@
       <div class="field"><label for="lwTzH">الارتفاع (م)</label><input type="number" step="any" id="lwTzH"></div>
     </div>
     <div class="row">
-      <div class="field"><label for="lwTzL1">الساق الأولى (م) — اختياري للمحيط</label><input type="number" step="any" id="lwTzL1"></div>
-      <div class="field"><label for="lwTzL2">الساق الثانية (م) — اختياري للمحيط</label><input type="number" step="any" id="lwTzL2"></div>
+      <div class="field"><label for="lwTzL1">الساق الأولى (م)</label><input type="number" step="any" id="lwTzL1"></div>
+      <div class="field"><label for="lwTzL2">الساق الثانية (م)</label><input type="number" step="any" id="lwTzL2"></div>
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwTzCalc" type="button">احسب</button></div>
     <div id="lwTzOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwTzPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة شبه المنحرف بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwTzPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1752,14 +1757,14 @@
       <text x="164" y="60" text-anchor="middle">ق١</text>
       <text x="200" y="90" text-anchor="middle">ق٢</text>
     </svg></figure>
-    <div class="law-fx">المساحة = ½ × حاصل ضرب القطرين &nbsp;—&nbsp; والضلع = ½ × √(ق١² + ق٢²) لأن القطرين متعامدان ويتناصفان</div>
+    <div class="law-fx">المساحة = ½ × حاصل ضرب القطرين &nbsp;—&nbsp; والضلع = ½ × √(ق١² + ق٢²)</div>
     <div class="row">
       <div class="field"><label for="lwRhD1">القطر الأول ق١ (م)</label><input type="number" step="any" id="lwRhD1"></div>
       <div class="field"><label for="lwRhD2">القطر الثاني ق٢ (م)</label><input type="number" step="any" id="lwRhD2"></div>
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRhCalc" type="button">احسب</button></div>
     <div id="lwRhOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwRhPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المعين بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRhPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1780,7 +1785,7 @@
       <text class="sm" x="92" y="138" text-anchor="middle">ع١</text>
       <text class="sm" x="232" y="94" text-anchor="middle">ع٢</text>
     </svg></figure>
-    <div class="law-fx">مساحة الشكل الرباعي = مجموع مساحتي المثلثين الناتجين من توصيل أحد قطرية = ½ × القطر × (ع١ + ع٢)</div>
+    <div class="law-fx">مساحة الشكل الرباعي = ½ × القطر × (ع١ + ع٢)</div>
     <div class="row">
       <div class="field"><label for="lwQD">طول القطر (م)</label><input type="number" step="any" id="lwQD"></div>
       <div class="field"><label for="lwQH1">ارتفاع المثلث الأول ع١ (م)</label><input type="number" step="any" id="lwQH1"></div>
@@ -1788,7 +1793,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwQCalc" type="button">احسب</button></div>
     <div id="lwQOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwQPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة الشكل الرباعي بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwQPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1811,7 +1816,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwRgCalc" type="button">احسب</button></div>
     <div id="lwRgOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwRgPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة الشكل المنتظم بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwRgPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1831,7 +1836,7 @@
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwCCalc" type="button">احسب</button></div>
     <div id="lwCOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwCPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة حساب الدائرة بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwCPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1845,14 +1850,14 @@
       <text class="sm" x="118" y="146" text-anchor="middle">ن°</text>
       <text class="sm" x="196" y="66" text-anchor="middle">القوس</text>
     </svg></figure>
-    <div class="law-fx">القطاع الدائري هو جزء محصور بين نصفي قطرين وقوس من الدائرة<br>مساحة القطاع = (ط × نق² × ن) ÷ ٣٦٠ &nbsp;—&nbsp; ن = الزاوية المركزية بالدرجات &nbsp;—&nbsp; طول القوس = (٢ × ط × نق × ن) ÷ ٣٦٠</div>
+    <div class="law-fx">مساحة القطاع = (ط × نق² × ن) ÷ ٣٦٠ &nbsp;—&nbsp; ن = الزاوية المركزية بالدرجات &nbsp;—&nbsp; طول القوس = (٢ × ط × نق × ن) ÷ ٣٦٠</div>
     <div class="row">
       <div class="field"><label for="lwScR">نصف القطر نق (م)</label><input type="number" step="any" id="lwScR"></div>
       <div class="field"><label for="lwScA">الزاوية المركزية ن (°)</label><input type="number" step="any" id="lwScA"></div>
     </div>
     <div class="actions"><button class="btn btn-primary" id="lwScCalc" type="button">احسب</button></div>
     <div id="lwScOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwScPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة القطاع الدائري بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwScPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1879,7 +1884,7 @@
     <div class="row">
       <div class="field"><label for="lwBAz">الانحراف الدائري (°)</label><input type="number" step="any" id="lwBAz" placeholder="0 — 360"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwBAzCalc" type="button">احسب الانحراف المختصر والربع</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwBAzCalc" type="button">احسب</button></div>
     <div id="lwBAzOut"></div>
   </div>
   <div class="card">
@@ -1895,9 +1900,9 @@
         </select>
       </div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwBRbCalc" type="button">احسب الانحراف الدائري</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwBRbCalc" type="button">احسب</button></div>
     <div id="lwBRbOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwBPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج الانحرافات بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwBPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1920,7 +1925,7 @@
       <text class="sm" x="252" y="108" text-anchor="middle">ΔN</text>
       <text class="sm" x="138" y="92" text-anchor="middle">Dist</text>
     </svg></figure>
-    <div class="law-fx">النقطة A إحداثياتها <span dir="ltr">(E1 , N1)</span> والنقطة B إحداثياتها <span dir="ltr">(E2 , N2)</span><br>المسافة بينهما: <span dir="ltr">Dist = √[ (E1 − E2)² + (N1 − N2)² ]</span><br>انحراف الضلع AB: ظا الانحراف = فرق E ÷ فرق N (ويتحسب بدقة بـ <span dir="ltr">atan2(ΔE , ΔN)</span>)</div>
+    <div class="law-fx">المسافة: <span dir="ltr">Dist = √[ (E1 − E2)² + (N1 − N2)² ]</span><br>ظا الانحراف = فرق E ÷ فرق N</div>
     <div class="row">
       <div class="field"><label for="lwCoE1">النقطة A — E1</label><input type="number" step="any" id="lwCoE1"></div>
       <div class="field"><label for="lwCoN1">النقطة A — N1</label><input type="number" step="any" id="lwCoN1"></div>
@@ -1929,12 +1934,12 @@
       <div class="field"><label for="lwCoE2">النقطة B — E2</label><input type="number" step="any" id="lwCoE2"></div>
       <div class="field"><label for="lwCoN2">النقطة B — N2</label><input type="number" step="any" id="lwCoN2"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwCoCalc" type="button">احسب المسافة والانحراف</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwCoCalc" type="button">احسب</button></div>
     <div id="lwCoOut"></div>
   </div>
   <div class="card">
     <h2>إحداثي نقطة مجهولة من نقطة معلومة</h2>
-    <div class="law-fx"><span dir="ltr">E = E1 ± Dist × sin(A)</span> &nbsp;،&nbsp; <span dir="ltr">N = N1 ± Dist × cos(A)</span> &nbsp;—&nbsp; A هو الانحراف الدائري للضلع ، و E1 و N1 هي النقطة المعلومة</div>
+    <div class="law-fx"><span dir="ltr">E = E1 ± Dist × sin(A)</span> &nbsp;،&nbsp; <span dir="ltr">N = N1 ± Dist × cos(A)</span></div>
     <div class="row">
       <div class="field"><label for="lwPoE1">النقطة المعلومة — E1</label><input type="number" step="any" id="lwPoE1"></div>
       <div class="field"><label for="lwPoN1">النقطة المعلومة — N1</label><input type="number" step="any" id="lwPoN1"></div>
@@ -1943,9 +1948,9 @@
       <div class="field"><label for="lwPoD">المسافة Dist (م)</label><input type="number" step="any" id="lwPoD"></div>
       <div class="field"><label for="lwPoA">الانحراف الدائري A (°)</label><input type="number" step="any" id="lwPoA"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwPoCalc" type="button">احسب إحداثي النقطة المجهولة</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwPoCalc" type="button">احسب</button></div>
     <div id="lwPoOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwCoPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتائج حساب الإحداثيات بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwCoPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -1965,14 +1970,14 @@
       <text class="sm" x="176" y="146" text-anchor="end">السفلية</text>
       <text class="sm" x="62" y="140" text-anchor="middle">الميزان</text>
     </svg></figure>
-    <div class="law-fx">لإيجاد المسافة بالميزان: بناخد قراءة الشعرة العليا والسفلى على القامة ، ونطرحهم من بعض ، والناتج يتضرب في ١٠٠ يطلع المسافة<br>المسافة = (العلوية − السفلية) × ١٠٠</div>
+    <div class="law-fx">المسافة = (العلوية − السفلية) × ١٠٠</div>
     <div class="row">
       <div class="field"><label for="lwStU">قراءة الشعرة العليا (م)</label><input type="number" step="any" id="lwStU" placeholder="1.685"></div>
       <div class="field"><label for="lwStL">قراءة الشعرة السفلية (م)</label><input type="number" step="any" id="lwStL" placeholder="1.315"></div>
     </div>
-    <div class="actions"><button class="btn btn-primary" id="lwStCalc" type="button">احسب المسافة</button></div>
+    <div class="actions"><button class="btn btn-primary" id="lwStCalc" type="button">احسب</button></div>
     <div id="lwStOut"></div>
-    <div class="actions"><button class="btn btn-pdf" id="lwStPdf" type="button">📄 حفظ ورقة PDF في الهاتف — نتيجة المسافة بالميزان بخطوات الحل</button></div>
+    <div class="actions"><button class="btn btn-pdf" id="lwStPdf" type="button">📄 حفظ PDF</button></div>
   </div>
 </section>
 
@@ -2077,16 +2082,34 @@
 <!-- ============ PDF REPORT SHEET ============ -->
 <div id="pdfOverlay" role="dialog" aria-modal="true" aria-label="ورقة تقرير الميزانية الجاهزة للحفظ في الهاتف">
   <div class="pdf-bar">
-    <h3>📄 ورقة الشغل جاهزة للحفظ في هاتفك</h3>
-    <p>دي معاينة الورقة — فيها كل الشغل اللي عملته بالتفاصيل: المدخلات والقراءات والنتائج والجداول. دوس «حفظ الـ PDF في الهاتف» وهيتحفظ الملف على جهازك نفسه: هيتفتح لك اختيار «حفظ في الملفات» أو المشاركة، ولو جهازك مش بيدعم الاختيار ده هيتنزّل الملف مباشرة في مجلد التنزيلات (Downloads).</p>
+    <h3>📄 ورقة الشغل</h3>
     <div class="actions">
-      <button class="btn btn-primary" id="pdfDownload" type="button">📲 حفظ الـ PDF في الهاتف</button>
-      <button class="btn btn-ghost" id="pdfHtml" type="button">📲 حفظ نسخة للطباعة (HTML) في الهاتف</button>
+      <button class="btn btn-primary" id="pdfDownload" type="button">📲 حفظ PDF</button>
+      <button class="btn btn-ghost" id="pdfHtml" type="button">📲 حفظ HTML</button>
       <button class="btn btn-danger" id="pdfClose" type="button">✕ إغلاق</button>
     </div>
     <div id="pdfStatus" role="status"></div>
   </div>
   <div class="sheet" id="pdfSheet"></div>
+</div>
+
+<!-- ============ SAVE-AS DIALOG (name + location chooser for every export) ============ -->
+<div id="saveOverlay" role="dialog" aria-modal="true" aria-label="حفظ الملف باسم وفي مكان من اختيارك">
+  <div class="save-card">
+    <h3>💾 حفظ الملف</h3>
+    <label class="save-lbl" for="saveNameInput">اسم الملف</label>
+    <div class="save-name-row">
+      <input type="text" id="saveNameInput" autocomplete="off" spellcheck="false">
+      <span class="save-ext" id="saveExtLabel" dir="ltr"></span>
+    </div>
+    <span class="save-lbl">مكان الحفظ</span>
+    <div id="saveLocList"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="saveGo" type="button">💾 حفظ</button>
+      <button class="btn btn-ghost" id="saveCancelBtn" type="button">إلغاء</button>
+    </div>
+    <div id="saveDlgStatus" role="status"></div>
+  </div>
 </div>
 
 <script>
@@ -2432,20 +2455,20 @@ $("calCompute").addEventListener("click",function(){
   var mag=Math.sqrt(dxM*dxM+dyM*dyM);
   calOffset={dLat:dLat,dLon:dLon,mag:mag,active:true};
   $("calDot").classList.add("on");
-  $("calToggle").disabled=false;$("calClear").disabled=false;$("calToggle").textContent="تعطيل المعايرة مؤقتاً";
+  $("calToggle").disabled=false;$("calClear").disabled=false;$("calToggle").textContent="تعطيل المعايرة";
   $("calStatus").textContent="اتفعّلت المعايرة: انحراف الـ GPS عند النقطة دي "+fmt(mag,2)+" متر — كل نقطة أو مسار تقيسه دلوقتي هيتصحّح بالمقدار ده تلقائياً"+(mag>25?" — تنبيه: الانحراف كبير بشكل غير معتاد، اتأكد إن إحداثيات النقطة المعلومة صحيحة وإنك واقف عليها فعلاً":"");
 });
 $("calToggle").addEventListener("click",function(){
   if(!calOffset)return;
   calOffset.active=!calOffset.active;
   $("calDot").classList.toggle("on",calOffset.active);
-  this.textContent=calOffset.active?"تعطيل المعايرة مؤقتاً":"تفعيل المعايرة";
+  this.textContent=calOffset.active?"تعطيل المعايرة":"تفعيل المعايرة";
   $("calStatus").textContent=calOffset.active?("المعايرة مفعّلة — تصحيح "+fmt(calOffset.mag,2)+" متر هيتطبّق على القياسات الجديدة"):("المعايرة معطّلة مؤقتاً — القياسات كما هي من الـ GPS (الانحراف المحسوب كان "+fmt(calOffset.mag,2)+" م)");
 });
 $("calClear").addEventListener("click",function(){
   calOffset=null;
   $("calDot").classList.remove("on");
-  $("calToggle").disabled=true;$("calClear").disabled=true;$("calToggle").textContent="تعطيل المعايرة مؤقتاً";
+  $("calToggle").disabled=true;$("calClear").disabled=true;$("calToggle").textContent="تعطيل المعايرة";
   $("calStatus").textContent="اتحذفت المعايرة — القياسات كما هي من الـ GPS";
 });
 function refreshGPS(){
@@ -2732,7 +2755,7 @@ function setPathMethod(m){
   $("methodWalk").classList.toggle("active",isWalk);$("methodWalk").setAttribute("aria-pressed",isWalk?"true":"false");
   $("methodManual").classList.toggle("active",!isWalk);$("methodManual").setAttribute("aria-pressed",!isWalk?"true":"false");
   ($("methodHint")||{}).innerHTML=isWalk?'الطريقة الحالية: <b>بالحركة</b> — شغّل الـ GPS، ودوس «🛣️ رسم مسار»، واتحرّك على طول الشارع والخط بيترسم وراك تلقائياً — بيشتغل وانت ماشي على رجليك أو راكب عربية، والرسم بيتظبط لوحده على سرعتك.':'الطريقة الحالية: <b>يدوي</b> — من غير GPS: دوس «🛣️ رسم مسار»، وبعدين اضغط على الخريطة عند كل نقطة على طول الشارع والخط بيتوصّل بين ضغطاتك. زرار «أضف نقطة عند مركز الخريطة» بيضيف نقطة في نص الخريطة بالظبط لو الضغط صعب.';
-  $("pathAddPt").textContent=isWalk?"أضف نقطة يدوياً عند موقعي":"أضف نقطة عند مركز الخريطة";
+  $("pathAddPt").textContent=isWalk?"أضف نقطة عند موقعي":"أضف نقطة عند مركز الخريطة";
   drawCurrentPath();
 }
 $("methodWalk").addEventListener("click",function(){setPathMethod("walk")});
@@ -2823,7 +2846,10 @@ $("clearStreets").addEventListener("click",function(){savedStreets.forEach(funct
    في المتصفح العادي بس — إنما جوه التطبيق المثبّت (WebView) الضغطة دي بتروح في الهوا:
    الـ WebView مفيهوش مدير تنزيلات لروابط الـ blob ولا بيدعم خاصية download، فكان زر
    التصدير «مش بيعمل أي حاجة» والملف ما بيتحفظش أصلاً رغم رسالة النجاح.
-   الحل: ترتيب محاولات من الأقوى للأضعف، وكل محاولة بتقول نتيجتها بصراحة:
+   وفوق ده، المستخدم بيختار بنفسه اسم الملف ومكان حفظه: أي حفظ بيفتح الأول
+   نافذة «حفظ باسم» (اسم قابل للتعديل + أماكن الحفظ المتاحة فعلياً على الجهاز)،
+   والحفظ بيتنفذ في المكان اللي اختاره بترتيب محاولات من الأقوى للأضعف،
+   وكل محاولة بتقول نتيجتها بصراحة:
    ١) جوه التطبيق: الحفظ بإضافة ملفات كاباسيتر (Filesystem) في مجلد المستندات + مشاركة.
    ٢) قائمة مشاركة النظام بالملف نفسه (Web Share) — شغالة في كروم وويب فيو حديثة كتير.
    ٣) التنزيل العادي برابط blob — للمتصفحات اللي بتدعمه فعلاً (سطح المكتب وكروم).
@@ -2873,60 +2899,205 @@ function capPlugin(name){
   if(typeof Cap.registerPlugin==="function"){try{return Cap.registerPlugin(name)}catch(e){}}
   return null;
 }
-/* بيحفظ أي ملف مولّد ويرجّع وعد بنتيجة الحفظ: "native" | "nativeapp" | "shared" | "downloaded" | "cancelled" | "failed" */
-function saveFileEverywhere(blob,filename){
+/* ---------- نافذة «حفظ باسم»: الاسم والمكان باختيار المستخدم ----------
+   saveFileEverywhere ما بقاش يحفظ على طول: بيحط طلب الحفظ في طابور ويفتح
+   النافذة، والمستخدم يكتب اسم الملف (الامتداد ثابت وظاهر جنب الحقل) ويختار
+   مكان الحفظ من الأماكن المتاحة فعلياً على جهازه، وبعد ما يدوس «حفظ»
+   بيتنفذ الحفظ بالمكان والاسم دول. الوعد بيرجع {how, name}: نتيجة الحفظ
+   والاسم النهائي اللي اتحفظ بيه الملف فعلاً. */
+var saveQueue=[], saveDialogBusy=false, lastSaveLoc="";
+function splitFileName(filename){
+  var i=filename.lastIndexOf(".");
+  if(i>0) return {base:filename.slice(0,i), ext:filename.slice(i)};
+  return {base:filename, ext:""};
+}
+function cleanFileBase(s,fallback){
+  s=String(s||"").replace(/[\\\/:*?"<>|-]/g," ").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().replace(/^\.+|\.+$/g,"").trim();
+  return s||fallback;
+}
+/* أماكن الحفظ المعروضة بتتحدد حسب البيئة: جوه التطبيق المثبّت (كاباسيتر)
+   فيه مستندات وتنزيلات ومساحة تطبيق، وفي المتصفح فيه نافذة اختيار مجلد
+   نظامية لو مدعومة + تنزيل مباشر، وقائمة المشاركة متاحة في الحالتين */
+function saveLocations(){
+  var locs=[];
   var FS=capPlugin("Filesystem");
-  if(FS&&typeof FS.writeFile==="function"){
-    return blobToBase64(blob).then(function(b64){
-      /* محاولات كتابة بالترتيب، أول واحدة تنجح تكفي: مجلد المستندات (بيبان في
-         مدير الملفات)، وبعده مساحة التطبيق الخاصة (مش محتاجة أي إذن تخزين)،
-         وبعده الكاش — وبعد أي نجاح بنفتح قائمة المشاركة بالملف المحفوظ نفسه */
-      var how="native";
-      function attempt(dir){
-        var opts={path:filename,data:b64,recursive:true};
-        if(dir)opts.directory=dir;
-        return FS.writeFile(opts);
-      }
-      return attempt("DOCUMENTS").catch(function(){
-        how="nativeapp";
-        return attempt(null);
-      }).catch(function(){
-        return attempt("CACHE");
-      }).then(function(wr){
-        return {uri:(wr&&wr.uri)?wr.uri:"",how:how};
-      });
-    }).then(function(res){
-      var SH=capPlugin("Share");
-      if(res.uri&&SH&&typeof SH.share==="function"){
-        /* الملف اتحفظ خلاص — قائمة المشاركة هنا عشان يبعته لأي مكان لو حابب، وإلغاؤها مش فشل */
-        return SH.share({title:filename,url:res.uri}).then(function(){ return res.how; },function(){ return res.how; });
-      }
-      return res.how;
-    }).catch(function(){
+  var hasFS=!!(FS&&typeof FS.writeFile==="function");
+  if(!window.Capacitor&&typeof window.showSaveFilePicker==="function"&&window.self===window.top){
+    locs.push({id:"picker",icon:"🗂️",t:"اختيار المجلد من الجهاز"});
+  }
+  if(hasFS){
+    locs.push({id:"documents",icon:"📁",t:"المستندات (Documents)"});
+    locs.push({id:"downloads",icon:"⬇️",t:"التنزيلات (Downloads)"});
+    locs.push({id:"app",icon:"📱",t:"مساحة التطبيق"});
+  }else if(!window.Capacitor){
+    locs.push({id:"downloads",icon:"⬇️",t:"التنزيلات (Downloads)"});
+  }
+  locs.push({id:"share",icon:"📤",t:"المشاركة / حفظ في الملفات"});
+  return locs;
+}
+/* تنفيذ الحفظ الفعلي في المكان المختار بالاسم المختار — بيرجع كود النتيجة */
+function performSave(blob,filename,loc){
+  if(loc==="picker"&&typeof window.showSaveFilePicker==="function"){
+    var parts=splitFileName(filename);
+    var opts={suggestedName:filename};
+    if(parts.ext){
+      var acc={}; acc[blob.type||"application/octet-stream"]=[parts.ext];
+      opts.types=[{description:"الملف",accept:acc}];
+    }
+    var pickPromise;
+    try{ pickPromise=window.showSaveFilePicker(opts); }
+    catch(e){ return saveViaShareOrDownload(blob,filename); }
+    return pickPromise.then(function(handle){
+      return handle.createWritable();
+    }).then(function(w){
+      return w.write(blob).then(function(){ return w.close(); });
+    }).then(function(){ return "picked"; },function(err){
+      if(err&&err.name==="AbortError") return "cancelled";
       return saveViaShareOrDownload(blob,filename);
     });
   }
+  if(loc==="share"){
+    var FSs=capPlugin("Filesystem"), SHs=capPlugin("Share");
+    if(window.Capacitor&&FSs&&typeof FSs.writeFile==="function"&&SHs&&typeof SHs.share==="function"){
+      /* جوه التطبيق قائمة المشاركة محتاجة ملفاً حقيقياً: بنكتبه في الكاش الأول
+         وبنشارك رابطه — لو المستخدم قفل القائمة من غير اختيار بيبقى «اتلغى» */
+      return blobToBase64(blob).then(function(b64){
+        return FSs.writeFile({path:filename,data:b64,directory:"CACHE",recursive:true});
+      }).then(function(wr){
+        if(wr&&wr.uri) return SHs.share({title:filename,url:wr.uri}).then(function(){ return "shared"; },function(){ return "cancelled"; });
+        return saveViaShareOrDownload(blob,filename);
+      }).catch(function(){ return saveViaShareOrDownload(blob,filename); });
+    }
+    return saveViaShareOrDownload(blob,filename);
+  }
+  var FS=capPlugin("Filesystem");
+  if(FS&&typeof FS.writeFile==="function"&&(loc==="documents"||loc==="downloads"||loc==="app")){
+    return blobToBase64(blob).then(function(b64){
+      function attempt(path,dir){
+        var o={path:path,data:b64,recursive:true};
+        if(dir)o.directory=dir;
+        return FS.writeFile(o);
+      }
+      if(loc==="documents"){
+        return attempt(filename,"DOCUMENTS").then(function(){ return "native"; },function(){
+          return attempt(filename,null).then(function(){ return "nativeapp"; },function(){
+            return attempt(filename,"CACHE").then(function(){ return "nativeapp"; });
+          });
+        });
+      }
+      if(loc==="downloads"){
+        /* مجلد التنزيلات على أندرويد = Download تحت جذر التخزين الخارجي،
+           ولو الكتابة هناك اترفضت بنرجع للمستندات وبنقول الحقيقة في الرسالة */
+        return attempt("Download/"+filename,"EXTERNAL_STORAGE").then(function(){ return "downloads"; },function(){
+          return attempt(filename,"DOCUMENTS").then(function(){ return "native"; },function(){
+            return attempt(filename,null).then(function(){ return "nativeapp"; });
+          });
+        });
+      }
+      return attempt(filename,null).then(function(){ return "nativeapp"; },function(){
+        return attempt(filename,"CACHE").then(function(){ return "nativeapp"; });
+      });
+    }).catch(function(){ return saveViaShareOrDownload(blob,filename); });
+  }
+  if(loc==="downloads"&&!window.Capacitor){
+    try{ anchorDownload(blob,filename); return Promise.resolve("downloaded"); }
+    catch(e){ return Promise.resolve("failed"); }
+  }
   return saveViaShareOrDownload(blob,filename);
+}
+function openSaveDialog(blob,filename,done){
+  var parts=splitFileName(filename);
+  var locs=saveLocations();
+  var chosen=lastSaveLoc, found=false;
+  locs.forEach(function(l){ if(l.id===chosen) found=true; });
+  if(!found) chosen=locs.length?locs[0].id:"share";
+  var overlay=$("saveOverlay"), nameInput=$("saveNameInput"), listEl=$("saveLocList"), statusEl=$("saveDlgStatus");
+  nameInput.value=parts.base;
+  $("saveExtLabel").textContent=parts.ext||"";
+  statusEl.textContent="";
+  $("saveGo").disabled=false; $("saveCancelBtn").disabled=false;
+  listEl.innerHTML="";
+  locs.forEach(function(l){
+    var b=document.createElement("button");
+    b.type="button"; b.className="save-loc"+(l.id===chosen?" sel":"");
+    b.setAttribute("data-loc",l.id);
+    b.innerHTML='<span class="sl-ic"></span><span class="sl-tx"><b></b></span><span class="sl-dot"></span>';
+    b.querySelector(".sl-ic").textContent=l.icon;
+    b.querySelector("b").textContent=l.t;
+    b.addEventListener("click",function(){
+      chosen=l.id;
+      Array.prototype.forEach.call(listEl.querySelectorAll(".save-loc"),function(x){ x.classList.toggle("sel",x.getAttribute("data-loc")===chosen); });
+    });
+    listEl.appendChild(b);
+  });
+  overlay.classList.add("open");
+  var finished=false;
+  function finish(res){
+    if(finished) return; finished=true;
+    overlay.classList.remove("open");
+    $("saveGo").onclick=null; $("saveCancelBtn").onclick=null; overlay.onclick=null;
+    document.removeEventListener("keydown",onKey);
+    done(res);
+  }
+  function onKey(ev){ if(ev.key==="Escape") finish({how:"cancelled",name:filename}); }
+  document.addEventListener("keydown",onKey);
+  overlay.onclick=function(ev){ if(ev.target===overlay) finish({how:"cancelled",name:filename}); };
+  $("saveCancelBtn").onclick=function(){ finish({how:"cancelled",name:filename}); };
+  $("saveGo").onclick=function(){
+    var finalName=cleanFileBase(nameInput.value,parts.base)+parts.ext;
+    lastSaveLoc=chosen;
+    statusEl.textContent="جارٍ الحفظ…";
+    $("saveGo").disabled=true; $("saveCancelBtn").disabled=true;
+    var p;
+    try{ p=performSave(blob,finalName,chosen); }
+    catch(e){ p=Promise.reject(e); }
+    p.then(function(how){ finish({how:how,name:finalName}); },function(){ finish({how:"failed",name:finalName}); });
+  };
+  setTimeout(function(){ try{ nameInput.focus(); nameInput.select(); }catch(e){} },60);
+}
+function pumpSaveQueue(){
+  if(saveDialogBusy||!saveQueue.length) return;
+  var job=saveQueue.shift();
+  saveDialogBusy=true;
+  openSaveDialog(job.blob,job.filename,function(res){
+    saveDialogBusy=false;
+    job.resolve(res);
+    pumpSaveQueue();
+  });
+}
+/* بيحفظ أي ملف مولّد بعد ما المستخدم يختار اسمه ومكانه من نافذة «حفظ باسم»،
+   ويرجّع وعد بنتيجة الحفظ {how, name}:
+   how = "native" | "downloads" | "picked" | "nativeapp" | "shared" | "downloaded" | "cancelled" | "failed" */
+function saveFileEverywhere(blob,filename){
+  return new Promise(function(resolve){
+    saveQueue.push({blob:blob,filename:filename,resolve:resolve});
+    pumpSaveQueue();
+  });
 }
 function saveOutcomeText(how,filename){
   if(how==="native") return "✔ اتحفظ «"+filename+"» على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات";
-  if(how==="nativeapp") return "✔ اتحفظ «"+filename+"» على جهازك جوه مساحة التطبيق — لو قائمة المشاركة فتحت ابعته منها لأي مكان أو اختار «حفظ في الملفات» عشان يوصلك في مدير الملفات";
+  if(how==="downloads") return "✔ اتحفظ «"+filename+"» على جهازك — هتلاقيه في مجلد «التنزيلات» (Downloads) في مدير الملفات";
+  if(how==="picked") return "✔ اتحفظ «"+filename+"» في المجلد اللي اخترته بنفسك على جهازك";
+  if(how==="nativeapp") return "✔ اتحفظ «"+filename+"» على جهازك جوه مساحة التطبيق الداخلية";
   if(how==="shared") return "✔ اتبعت «"+filename+"» من قائمة المشاركة — لو اخترت «حفظ في الملفات» أو «التنزيلات» هتلاقيه محفوظ في جهازك";
   if(how==="downloaded") return "✔ اتنزّل «"+filename+"» — هتلاقيه في مجلد التنزيلات (Downloads)";
-  if(how==="cancelled") return "اتلغى الحفظ من قائمة المشاركة — دوس زر التصدير تاني لما تكون جاهز";
+  if(how==="cancelled") return "اتلغى الحفظ — دوس زر التصدير تاني واختار الاسم والمكان لما تكون جاهز";
   if(window.Capacitor) return "⚠ الحفظ ما اشتغلش جوه التطبيق — نسخة التطبيق دي مش قادرة تحفظ الملفات مباشرة. لحد ما ينزل تحديث التطبيق، افتح نسخة الويب في متصفح كروم وصدّر من هناك وهينزّل الملف عادي";
   return "⚠ الحفظ ما كمّلش — جرّب زر التصدير تاني، ولو فضلت المشكلة جرّب صيغة تصدير تانية";
 }
-/* بيعرض «جارٍ الحفظ» وبعدين نتيجة الحفظ الحقيقية + تفاصيل المحتوى اللي صدّره المستخدم */
+/* بيعرض إن نافذة اختيار الاسم والمكان ظهرت، وبعدين نتيجة الحفظ الحقيقية
+   بالاسم النهائي اللي المستخدم اختاره + تفاصيل المحتوى اللي صدّره */
 function reportSave(st,promise,filename,detail){
   if(st){
-    st.textContent="جارٍ حفظ «"+filename+"» على جهازك…";
+    st.textContent="اختر اسم الملف ومكان حفظه من نافذة «حفظ باسم» اللي ظهرت — وبعد الحفظ هتظهر النتيجة هنا";
     if(st.scrollIntoView){try{st.scrollIntoView({block:"nearest"})}catch(e){}}
   }
-  promise.then(function(how){
+  promise.then(function(res){
     if(!st) return;
-    if(how==="cancelled"||how==="failed"){ st.textContent=saveOutcomeText(how,filename); return; }
-    st.textContent=saveOutcomeText(how,filename)+(detail?" — "+detail:"");
+    var how=(res&&typeof res==="object")?res.how:res;
+    var name=(res&&typeof res==="object"&&res.name)?res.name:filename;
+    if(how==="cancelled"||how==="failed"){ st.textContent=saveOutcomeText(how,name); return; }
+    st.textContent=saveOutcomeText(how,name)+(detail?" — "+detail:"");
   },function(){
     if(st) st.textContent=saveOutcomeText("failed",filename);
   });
@@ -3825,8 +3996,7 @@ function slRender(){
     +'<div class="stat"><div class="k">الاتجاه</div><div class="v" style="font-size:1.02rem">'+dirTxt+'</div></div>'
     +stat("عدد النقاط الوسطية",String(data.rows.length-2),"نقطة")
     +'</div>'
-    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:560px"><thead><tr><th>#</th><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">المسافة من اللي قبلها (م)</th><th class="num">المنسوب (م)</th><th class="num">فرق المنسوب عن البداية (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
-    +'<p class="formula">طريقة الحساب: منسوب أي نقطة = منسوب البداية + (منسوب النهاية − منسوب البداية) × (مسافتها من البداية ÷ الطول الكلي) = '+fmt(data.start,3)+' + ('+fmt(data.rise,3)+') × (المسافة ÷ '+fmt(data.total,3)+').</p>';
+    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:560px"><thead><tr><th>#</th><th>النقطة</th><th class="num">المسافة من البداية (م)</th><th class="num">المسافة من اللي قبلها (م)</th><th class="num">المنسوب (م)</th><th class="num">فرق المنسوب عن البداية (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>';
   slDraw(data);
   return data;
 }
@@ -3835,7 +4005,7 @@ $("slCalc").addEventListener("click",function(){ slRender(); });
 $("slDemo").addEventListener("click",function(){
   $("slStartLevel").value="50.000"; $("slEndLevel").value="48.500"; $("slTotalDist").value="100";
   $("slMode").value="segments"; slSyncMode(); $("slSegList").value="20، 25، 20، 15";
-  slMsg("مثال جاهز: منسوب بداية 50.000 ومنسوب نهاية 48.500 على طول كلي ١٠٠ متر (ميل هابط −١٫٥٪) — النقاط الوسطية عند ٢٠ و٤٥ و٦٥ و٨٠ متر من البداية، ومناسيبها 49.700 و 49.325 و 49.025 و 48.800.");
+  slMsg("مثال جاهز");
   slRender();
 });
 $("slReset").addEventListener("click",function(){
@@ -3869,7 +4039,6 @@ $("slPdf").addEventListener("click",function(){
   if(cv&&cv.style.display!=="none"){
     try{ body+='<h2>البروفيل الطولي</h2><img class="sh-img" alt="رسم البروفيل الطولي بين منسوب البداية والنهاية" src="'+cv.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: منسوب أي نقطة وسيطة = منسوب البداية + (منسوب النهاية − منسوب البداية) × (مسافتها من البداية ÷ الطول الكلي بين البداية والنهاية). الميل منتظم ومستقيم بين النقطتين، فكل نقطة بتاخد نصيبها من فرق المنسوب على قد نسبتها من الطول الكلي.</p>';
   openSheet("ورقة الميل والمناسيب الوسيطة بين بداية ونهاية", body, "elderwy-slope-intermediate-levels", "تطبيق المساحة الشامل — ورقة شغل ميل ومناسيب", "المناسيب والمسافات بالمتر — ما لم يُذكر غير ذلك.");
 });
 slSyncMode();
@@ -3881,7 +4050,7 @@ function seMidRenderList(){
   var box=$("seMidList");
   if(!box) return;
   if(!seMids.length){
-    box.innerHTML='<p class="empty-note" style="margin:0">لسه مفيش نقاط وسيطة — الباكية هتتحسب خط مستقيم بين البداية والنهاية. دوس «+ إضافة نقطة» تحت لو المحور منحنى.</p>';
+    box.innerHTML='<p class="empty-note" style="margin:0">لسه مفيش نقاط وسيطة.</p>';
     return;
   }
   var h='<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>اسم النقطة الوسيطة</th><th class="num">E</th><th class="num">N</th><th></th></tr></thead><tbody>';
@@ -4371,42 +4540,38 @@ function seDrawPlan(data){
   ctx.beginPath(); ctx.moveTo(W-26,H-77); ctx.lineTo(W-31,H-65); ctx.lineTo(W-21,H-65); ctx.closePath(); ctx.fill();
   ctx.font="700 10px Cairo, sans-serif"; ctx.textAlign="center"; ctx.fillText("شمال",W-26,H-34);
   ctx.fillStyle="#ffffff"; ctx.font="700 12px Cairo, sans-serif"; ctx.textAlign="right";
-  ctx.fillText(data.shape==="curve"?"مسقط أفقي للمحور — منحنى دائري وسنتر الدائرة":"مسقط أفقي للمحور — خط مستقيم بين البداية والنهاية", W-18, 15);
+  ctx.fillText("المسقط الأفقي", W-18, 15);
   ctx.font="700 10.5px Cairo, sans-serif"; ctx.textAlign="left";
   ctx.fillStyle="#e09a2b"; ctx.fillText("● محور الباكية", 18, 33);
-  ctx.fillStyle="#ffffff"; ctx.fillText("المربع الأبيض الصغير عند كل محطة = زاوية قائمة ٩٠° بين خط الأوفست (العمودي) والمحور", 130, 33);
-  ctx.fillStyle="#7dd3fc"; ctx.fillText("الأرقام الزرقا على المحور = المسافة بين كل تقسيمتين", 18, 50);
-  if(data.shape==="curve"){ ctx.fillStyle="#9fb4a8"; ctx.fillText("الخط المتقطع الأبيض = الوتر المستقيم", 330, 50); }
+  if(data.shape==="curve"){ ctx.fillStyle="#9fb4a8"; ctx.fillText("الوتر", 330, 50); }
 }
 function seRender(){
   var out=$("seOut"), data=seComputeData();
   if(data.err){ seLast=null; out.innerHTML='<p class="empty-note">'+data.err+'</p>'; $("seCanvas").style.display="none"; $("seXCanvas").style.display="none"; $("sePlanCanvas").style.display="none"; seMsg(""); return null; }
   seLast=data; seMsg("");
-  var dirTxt=data.rise>0?"صاعد (سنتر النهاية أعلى من سنتر البداية)":(data.rise<0?"هابط (سنتر النهاية أوطى من سنتر البداية)":"أفقي (السنتر على نفس المنسوب)");
+  var dirTxt=data.rise>0?"صاعد":(data.rise<0?"هابط":"أفقي");
   var ratioTxt=data.rise!==0?("1 : "+fmt(Math.abs(data.L/data.rise),1)):"— (أفقي)";
   var alignStats="", alignNote="";
   if(data.shape==="curve"){
     var sideAr=data.centerSide==="left"?"الشمال":"اليمين";
     var outSideAr=data.centerSide==="left"?"اليمين":"الشمال";
-    alignStats=statAr("شكل المحور — من النقاط الوسيطة","منحنى دائري",true)
+    alignStats=statAr("شكل المحور","منحنى دائري",true)
       +stat("سنتر الدائرة — E",fmt(data.center.e,3),"متر",true)
       +stat("سنتر الدائرة — N",fmt(data.center.n,3),"متر",true)
       +stat("نصف قطر المنحنى",fmt(data.radius,3),"متر",true)
-      +stat("طول الوتر (المستقيم بين البداية والنهاية)",fmt(data.chordLen,3),"متر")
-      +statAr("مكان سنتر الدائرة","على "+sideAr+" اتجاه السير من البداية للنهاية")
-      +statAr("اتجاه السوبر إليفيشن على المنحنى","الميل العرضي متكوب يمين وشمال كل واحد لوحده — جهة السنتر هي "+sideAr+" (الداخلية) والجهة الخارجية هي "+outSideAr+": ميل جهة السنتر السالب معناه إنها أوطى من السنتر (الانحدار ناحية سنتر الدائرة)، والموجب معناه إنها أعلى منه (الانحدار بعيد عن السنتر)، وكل جهة بتتحسب بميلها هي وأوفستها هي");
+      +stat("طول الوتر",fmt(data.chordLen,3),"متر")
+      +statAr("مكان سنتر الدائرة",sideAr);
     var dirAt=function(c){
-      if(c===0) return "ميل جهة السنتر ("+sideAr+") صفر — جهة السنتر على نفس منسوب السنتر";
-      return c<0?("ميل جهة السنتر ("+sideAr+") سالب — جهة السنتر أوطى من السنتر، فالانحدار ناحية سنتر الدائرة"):("ميل جهة السنتر ("+sideAr+") موجب — جهة السنتر أعلى من السنتر، فالانحدار بعيد عن سنتر الدائرة");
+      if(c===0) return "ميل جهة السنتر ("+sideAr+") صفر";
+      return c<0?("ميل جهة السنتر ("+sideAr+") سالب"):("ميل جهة السنتر ("+sideAr+") موجب");
     };
     alignNote+='<p class="formula">اتجاه السوبر إليفيشن عند نقطة البداية («'+escH(data.name1)+'»): '+dirAt(data.centerSide==="left"?data.crossL1:data.crossR1)+'. وعند نقطة النهاية («'+escH(data.name2)+'»): '+dirAt(data.centerSide==="left"?data.crossL2:data.crossR2)+'.</p>';
-    if(data.maxResid>0.05) alignNote+='<p class="formula">ملحوظة: النقاط الوسيطة مش على دائرة واحدة بالظبط — أكبر فرق بين نقطة وسيطة والدائرة المحسوبة '+fmt(data.maxResid,3)+' م، فاتاخدت الدائرة من نقطة البداية ونقطة النهاية وأكتر نقطة وسيطة منحرفة عن الخط المستقيم.</p>';
+    if(data.maxResid>0.05) alignNote+='<p class="formula">⚠ أكبر فرق عن الدائرة: '+fmt(data.maxResid,3)+' م</p>';
   } else if(data.mids.length){
-    alignStats=statAr("شكل المحور — من النقاط الوسيطة","خط مستقيم",true)
-      +stat("أكبر انحراف لنقطة وسيطة عن الخط المستقيم",fmt(Math.abs(data.maxDev)*1000,1),"مم");
-    alignNote='<p class="formula">النقاط الوسيطة اللي ضفتها واقعة على الخط المستقيم بين البداية والنهاية (أكبر انحراف '+fmt(Math.abs(data.maxDev)*1000,1)+' مم بس) — فالمحور اتحسب خط مستقيم، ومفيش سنتر دائرة ولا اتجاه سوبر إليفيشن جاي من منحنى.</p>';
+    alignStats=statAr("شكل المحور","خط مستقيم",true)
+      +stat("أكبر انحراف",fmt(Math.abs(data.maxDev)*1000,1),"مم");
   } else {
-    alignStats=statAr("شكل المحور","خط مستقيم (من غير نقاط وسيطة)",true);
+    alignStats=statAr("شكل المحور","خط مستقيم",true);
   }
   var head='<th>#</th><th>اسم النقطة</th><th class="num">المسافة من البداية (م)</th><th>الجانب</th><th class="num">E</th><th class="num">N</th><th class="num">المنسوب (م)</th><th class="num">ميل الجانب (%)</th>';
   var rowsHtml="";
@@ -4422,7 +4587,7 @@ function seRender(){
       +'</tr>';
   });
   out.innerHTML='<div class="results">'
-    +stat(data.shape==="curve"?"طول الباكية على قوس المنحنى":"طول الباكية الأفقي (من الإحداثيات)",fmt(data.L,3),"متر",true)
+    +stat("طول الباكية",fmt(data.L,3),"متر",true)
     +'<div class="stat"><div class="k">انحراف محور الباكية</div><div class="v num">'+toDMS(data.az)+'</div></div>'
     +stat("الميل الطولي",seCrossTxt(data.gradePct),"%",true)
     +'<div class="stat"><div class="k">الميل الطولي بصيغة (١ إلى كذا)</div><div class="v" style="font-size:1.05rem">'+ratioTxt+'</div></div>'
@@ -4433,11 +4598,10 @@ function seRender(){
     +stat("الميل العرضي يمين عند النهاية",seCrossTxt(data.crossR2),"%")
     +stat("الميل العرضي شمال عند النهاية",seCrossTxt(data.crossL2),"%")
     +stat("عدد النقاط بين البداية والنهاية",String(data.rows.length-2),"نقطة")
-    +stat("عدد نقط الإخراج (سنتر ويمين وشمال)",String(data.points.length),"نقطة",true)
+    +stat("عدد نقط الإخراج",String(data.points.length),"نقطة",true)
     +alignStats
     +'</div>'
     +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:760px"><thead><tr>'+head+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
-    +'<p class="formula">طريقة الحساب: منسوب السنتر عند أي مسافة = '+fmt(data.lvl1,3)+' + ('+fmt(data.rise,3)+') × (المسافة ÷ '+fmt(data.L,3)+'). والميل العرضي بيتدرّج لكل جهة لوحدها بنفس النسبة: ميل اليمين بين '+seCrossTxt(data.crossR1)+'% و'+seCrossTxt(data.crossR2)+'%، وميل الشمال بين '+seCrossTxt(data.crossL1)+'% و'+seCrossTxt(data.crossL2)+'% — ومنسوب اليمين = السنتر + (ميل اليمين٪ × '+fmt(data.offR,3)+' م)، ومنسوب الشمال = السنتر + (ميل الشمال٪ × '+fmt(data.offL,3)+' م). وإحداثيات نقطة اليمين والشمال عند كل مسافة محسوبة على خط عمودي على المحور عند نقطة السنتر (زاوية قائمة ٩٠° — باينة بعلامة المربع الأبيض في رسم المسقط الأفقي): نقطة اليمين على بُعد أوفست اليمين ونقطة الشمال على بُعد أوفست الشمال من السنتر على نفس الخط العمودي. والمسافات بين التقسيمات مكتوبة على المحور في رسم المسقط الأفقي وتحت كل تقسيمة في رسم البروفيل الطولي.'+(data.shape==="curve"?' وعلى المنحنى الخط العمودي عند كل محطة بيعدّي بسنتر الدائرة (السنتر على '+(data.centerSide==="left"?"الشمال":"اليمين")+' اتجاه السير).':"")+'</p>'
     +alignNote;
   seDrawProfile(data);
   seDrawCross(data);
@@ -4466,7 +4630,7 @@ $("seDemo").addEventListener("click",function(){
   seMids=[{e:1018.200,n:2017.600,name:"نقطة وسط المنحنى"}]; seMidRenderList(); seMidCloseEditor();
   $("seOffR").value="3.65"; $("seOffL").value="3.65"; $("seSide").value="all";
   $("seMode").value="fixed"; seSyncMode(); $("seInterval").value="10";
-  seMsg("مثال جاهز — باكية منحنية: من (1000،2000) إلى (1030،2040) ووترها ٥٠ متر، وعليها نقطة وسيطة اسمها «نقطة وسط المنحنى» (1018.200، 2017.600) منحرفة عن الخط المستقيم يمين اتجاه السير، فالمحور منحنى دائري وسنتر الدائرة على الشمال — والميل العرضي متكوب يمين وشمال لوحدهم: ميل اليمين بيتدرّج من +٢٪ إلى +٦٪ (اليمين أعلى من السنتر) وميل الشمال من −٢٪ إلى −٦٪ (الشمال — جهة السنتر — أوطى من السنتر، فالانحدار ناحية سنتر الدائرة)، وسنتر البداية 52.400 والنهاية 53.150، والأوفست ٣٫٦٥ متر يمين وشمال، ومحطات كل ١٠ متر على قوس المنحنى. والإخراج نقط: كل محطة طالعة ٣ نقط (سنتر ويمين وشمال) كل نقطة باسمها وإحداثياتها ومنسوبها، وإحداثيات اليمين والشمال على خط عمودي على المحور — شوف علامة الزاوية القائمة والمسافات بين التقسيمات في رسم المسقط الأفقي.");
+  seMsg("مثال جاهز");
   seRender();
 });
 $("seReset").addEventListener("click",function(){
@@ -4545,7 +4709,6 @@ $("sePdf").addEventListener("click",function(){
   if(pv&&pv.style.display!=="none"){
     try{ body+='<h2>المسقط الأفقي للمحور</h2><img class="sh-img" alt="رسم مسقط أفقي لمحور الباكية — مستقيم أو منحنى وسنتر الدائرة" src="'+pv.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: طول الباكية والميل الطولي من إحداثيات ومناسيب السنتر عند البداية والنهاية. منسوب السنتر عند أي مسافة = منسوب سنتر البداية + فرق المنسوب × (المسافة ÷ الطول). والميل العرضي (السوبر إليفيشن) بيتكتب وبيتدرّج خطياً لكل جهة لوحدها: ميل اليمين بين قيمته عند البداية وقيمته عند النهاية، وميل الشمال كذلك لوحده — منسوب اليمين = منسوب السنتر + (ميل اليمين٪ × أوفست اليمين)، ومنسوب الشمال = منسوب السنتر + (ميل الشمال٪ × أوفست الشمال)، والموجب معناه إن الجهة أعلى من السنتر والسالب معناه إنها أوطى منه، واليمين والشمال في اتجاه المشي من البداية للنهاية. إحداثيات نقط اليمين والشمال محسوبة على خط عمودي على المحور عند نقطة سنتر نفس المسافة — زاوية قائمة ٩٠° بين الخط العمودي والمحور (على الخط المستقيم عمودي على المستقيم، وعلى المنحنى عمودي على المماس وبيعدّي بسنتر الدائرة) — وباينة بعلامة المربع في رسم المسقط الأفقي، والمسافات بين التقسيمات مكتوبة على المحور في نفس الرسم وتحت التقسيمات في رسم البروفيل. شكل المحور: لو اتكتبت نقاط وسيطة منحرفة عن الخط المستقيم بين البداية والنهاية بأكتر من ٢ سم، فالمحور اتحسب منحنى دائرياً مارّاً بالبداية والنهاية وأكتر نقطة وسيطة منحرفة، واتحسب سنتر الدائرة ونصف قطرها، والمسافات والإحداثيات على قوس المنحنى نفسه. الإخراج نقط: كل محطة طالعة نقطة سنتر ونقطة يمين ونقطة شمال (حسب المطلوب)، وكل نقطة باسمها — أسماء البداية والنهاية والنقاط الوسيطة زي ما اتكتبت عند الإدخال مع كلمة الجانب بعدها، والنقاط المحسوبة عند المسافات المطلوبة متسمية «نقطة ١، نقطة ٢…» بالترتيب.</p>';
   openSheet("ورقة الميل الطولي و Super Elivation للباكية", body, "elderwy-superelevation-grade", "تطبيق المساحة الشامل — ورقة شغل ميل طولي و Super Elivation", "المناسيب والمسافات والإحداثيات بالمتر — ما لم يُذكر غير ذلك.");
 });
 seSyncMode();
@@ -4582,7 +4745,7 @@ $("ccUse").addEventListener("click",function(){
   $("cpCX").value=Math.round(ccResult.cx*1000)/1000;
   $("cpCY").value=Math.round(ccResult.cy*1000)/1000;
   $("cpR").value=Math.round(ccResult.r*1000)/1000;
-  out.innerHTML='<p class="empty-note">اتنقل السنتر ونصف القطر من أداة «سنتر الدائرة» — دلوقتي اكتب مسافات النقاط على الحدود ودوس «احسب إحداثيات النقاط».</p>';
+  out.innerHTML='<p class="empty-note">اتنقل السنتر ونصف القطر من أداة «سنتر الدائرة» — دلوقتي اكتب مسافات النقاط على الحدود ودوس «احسب».</p>';
 });
 
 /* ---------- Points on a circle boundary ---------- */
@@ -4970,7 +5133,7 @@ function grBuildGrid(keepMsg){
       grCompute();
     });
   });
-  if(!keepMsg) grMsg("اتعملت شبكة "+rows+" صف × "+cols+" عمود = "+(rows*cols)+" نقطة، مساحتها الكلية "+fmt((cols-1)*dx*(rows-1)*dy,2)+" م². اكتب قراءة القامة عند كل نقطة، وبعدين المنسوب الإنشائي تحت.");
+  if(!keepMsg) grMsg("شبكة "+rows+" × "+cols+" = "+(rows*cols)+" نقطة");
   grCompute();
 }
 function grCellVol(hs, area){
@@ -5097,7 +5260,7 @@ $("grDemo").addEventListener("click",function(){
   var demo=[[0.425,0.625,1.025,1.325],[0.525,0.825,1.125,1.525],[0.725,0.975,1.375,1.725]];
   demo.forEach(function(row,r){ row.forEach(function(v,c){ grReadings[r+","+c]=v; }); });
   grBuildGrid(true);
-  grMsg("مثال جاهز: سطح الميزان 101.425 م، والمنسوب الإنشائي 100.500 م — الأرض بتنحدر من الشمال الغربي للجنوب الشرقي، فالشمال حفر والجنوب ردم. عدّل أي قراءة وشوف الحجوم بتتغيّر فوراً.");
+  grMsg("مثال جاهز");
 });
 $("grReset").addEventListener("click",function(){
   grReadings={}; grBuilt={rows:0,cols:0};
@@ -5247,8 +5410,7 @@ function swCompute(){
     +stat("سرعة السريان عند الامتلاء",fmt(V,2),"م/ث"+(V>=0.61?" ✓":""))
     +stat("التصرف عند الامتلاء",fmt(Q*1000,1),"لتر/ث")
     +'</div>'+warn
-    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:820px"><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">قاع الحفر (م)</th><th class="num">عمق الحفر (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th><th class="num">قراءة القامة على الأرض (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
-    +'<p class="formula">قاع الحفر = الـ Invert − '+fmt(bed,2)+' م (سمك الفرشة تحت الماسورة) · عمق الحفر = منسوب الأرض الطبيعية − قاع الحفر · قراءة القامة على الأرض = منسوب سطح الميزان HI − منسوب الأرض الطبيعية (بتظهر لما تدخل الروبير وقراءته).</p>';
+    +'<div class="tbl-wrap" style="margin-top:14px"><table style="min-width:820px"><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">قاع الحفر (م)</th><th class="num">عمق الحفر (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th><th class="num">قراءة القامة على الأرض (م)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>';
   swDraw(rows, dM);
 }
 function swDraw(rows, dM){
@@ -5347,7 +5509,7 @@ $("swDemo").addEventListener("click",function(){
     {name:"M5", dist:"40", ground:"47.75"}
   ];
   swRenderMh();
-  swMsg("مثال جاهز: خط صرف قطر ٣٠٠ مم بأقل ميل بالكود (٠٫٢٢٪ = 1 : 455)، قاع البداية 45.200، وخمسة مناهل بمسافات ٤٠ متر ومناسيب أرض يدوية — قاع آخر منهول بيطلع 44.848 وقاع حفره 44.748 (تحت الـ Invert بـ ٠٫١٠ م)، ومنسوب سطح الميزان من الروبير 48.000 وقراءة 1.250 بيطلع 49.250.");
+  swMsg("مثال جاهز");
   swCompute();
 });
 $("swReset").addEventListener("click",function(){
@@ -5393,17 +5555,21 @@ $("pdfOverlay").addEventListener("click",function(ev){ if(ev.target===$("pdfOver
    الاسم والمحتوى في تصدير الـ KMZ ويبوّظه. الحفظ كله بيعدي على saveFileEverywhere
    أو saveToPhone تحت بترتيب (المحتوى، الاسم) على طول. */
 /* Save a file onto the phone itself, through the same pipeline as every other
-   export: native app storage (Capacitor Filesystem) first, then the system
-   share/save sheet with the actual file, then a plain browser download.
-   Resolves to "native" | "shared" | "downloaded" | "cancelled" | "failed". */
+   export: the save-as dialog opens first so the user picks the file name and
+   where it goes (folder picker, Documents, Downloads, app storage or the
+   system share/save sheet). Resolves to {how, name} — how is "native" |
+   "downloads" | "picked" | "nativeapp" | "shared" | "downloaded" |
+   "cancelled" | "failed", name is the final name the user confirmed. */
 function saveToPhone(blob, filename){
   return saveFileEverywhere(blob, filename);
 }
 function savedMsg(st, how, what){
   if(how==="native") st.textContent="✔ اتحفظ "+what+" على جهازك — هتلاقيه في مجلد «المستندات» (Documents) في مدير الملفات.";
-  else if(how==="nativeapp") st.textContent="✔ اتحفظ "+what+" على جهازك جوه مساحة التطبيق — لو قائمة المشاركة فتحت ابعته منها لأي مكان أو اختار «حفظ في الملفات».";
+  else if(how==="downloads") st.textContent="✔ اتحفظ "+what+" على جهازك — هتلاقيه في مجلد «التنزيلات» (Downloads) في مدير الملفات.";
+  else if(how==="picked") st.textContent="✔ اتحفظ "+what+" في المجلد اللي اخترته بنفسك على جهازك.";
+  else if(how==="nativeapp") st.textContent="✔ اتحفظ "+what+" على جهازك جوه مساحة التطبيق الداخلية.";
   else if(how==="shared") st.textContent="✔ اتبعت "+what+" لجهازك — لو اخترت «حفظ في الملفات» أو «التنزيلات» من القائمة اللي ظهرت هتلاقيه محفوظ في هاتفك.";
-  else if(how==="cancelled") st.textContent="اتلغى الحفظ من القائمة — دوس زر الحفظ تاني لما تكون جاهز.";
+  else if(how==="cancelled") st.textContent="اتلغى الحفظ — دوس زر الحفظ تاني واختار الاسم والمكان لما تكون جاهز.";
   else if(how==="failed") st.textContent="⚠ الحفظ ما كمّلش — جرّب تاني، ولو فضلت المشكلة جرّب تحفظ نسخة الطباعة (HTML) بدلاً منها.";
   else st.textContent="✔ اتحفظ "+what+" في هاتفك — هتلاقيه في مجلد التنزيلات (Downloads).";
 }
@@ -5425,7 +5591,8 @@ $("pdfHtml").addEventListener("click",function(){
     +'@media print{.sheet{padding:6px}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div></body></html>';
   var st=$("pdfStatus");
   st.textContent="جارٍ تجهيز نسخة الطباعة لحفظها في هاتفك…";
-  saveToPhone(new Blob([html],{type:"text/html;charset=utf-8"}), pdfFileBase+".html").then(function(how){
+  saveToPhone(new Blob([html],{type:"text/html;charset=utf-8"}), pdfFileBase+".html").then(function(res){
+    var how=(res&&typeof res==="object")?res.how:res;
     if(how==="cancelled"){ savedMsg(st,how,""); return; }
     savedMsg(st,how,"ملف نسخة الطباعة (HTML)");
     if(how==="downloaded") st.textContent+=" افتحه من التنزيلات في أي وقت للطباعة أو تحويله PDF.";
@@ -5514,7 +5681,8 @@ $("pdfDownload").addEventListener("click",function(){
       page++;
     }
     var blob=pdf.output("blob");
-    saveToPhone(blob, pdfFileBase+".pdf").then(function(how){
+    saveToPhone(blob, pdfFileBase+".pdf").then(function(res){
+      var how=(res&&typeof res==="object")?res.how:res;
       if(how==="cancelled"){ savedMsg(st,how,""); return; }
       savedMsg(st,how,"ملف الـ PDF");
       if(how!=="failed") st.textContent+=" ("+page+(page===1?" صفحة":" صفحات")+")";
@@ -5544,7 +5712,6 @@ function svReport(){
     body+='<tr><td class="num">'+(i+1)+'</td><td>'+escH(p.name)+'</td><td class="num">'+fmt(p.reading,3)+'</td><td class="num">'+fmt(hi-p.reading,3)+'</td></tr>';
   });
   body+='</tbody></table>'
-    +'<p class="note">طريقة الحساب: منسوب سطح الميزان = منسوب الروبير + القراءة الخلفية عليه = '+fmt(num("svBmElev"),3)+' + '+fmt(num("svBmBS"),3)+' = '+fmt(hi,3)+' م. ومنسوب النقطة = منسوب سطح الميزان − قراءتها.</p>';
   openSheet("ورقة ميزانية سريعة — سطح ميزان واحد", body, "elderwy-quick-leveling");
 }
 $("svPdf").addEventListener("click",svReport);
@@ -5598,7 +5765,7 @@ function lvlReport(){
     body+='<tr><td>'+escH(d.name)+'</td><td class="num">'+(d.bs===null?"—":fmt(d.bs,3))+'</td><td class="num">'+(d.isv===null?"—":fmt(d.isv,3))+'</td><td class="num">'+(d.fs===null?"—":fmt(d.fs,3))+'</td><td class="num">'+(d.hi===null?"—":fmt(d.hi,3))+'</td><td class="num">'+(d.el===null?"—":fmt(d.el,3))+'</td></tr>';
   });
   body+='</tbody></table>'
-    +'<p class="note">التحقق الحسابي (تقفيل الميزانية): ΣBS − ΣFS = '+fmt(check,3)+' م ، وفرق منسوب نقطة الإغلاق عن الروبير = '+fmt(expected,3)+' م — '+(Math.abs(check-expected)<0.0005?'القيمتان متطابقتان ✓ والحساب سليم.':'القيمتان غير متطابقتين — راجع الإدخال.')+' المعادلات: منسوب سطح الميزان = منسوب النقطة + الخلفية ، ومنسوب نقطة الدوران أو الإغلاق = منسوب سطح الميزان − الأمامية ، ومنسوب النقطة الوسيطة = منسوب سطح الميزان − المتوسطة. وعند نقطة الدوران: منسوب النقطة يأتي من منسوب سطح الميزان القديم (القديم − الأمامية)، ومنسوب سطح الميزان الجديد = منسوب نفس النقطة + الخلفية، وكل المناسيب التالية تُحسب من منسوب سطح الميزان الجديد — ونقطة الدوران قد تُكتب في صف واحد (أمامية وخلفية معاً) أو في صفين متتاليين بنفس الاسم (صف أمامية ثم صف خلفية). النقاط الوسيطة (متوسطات IS) مفيش عندها نقاط دوران، فقراءاتها لا تدخل في مجموع الأماميات ولا في التحقق الحسابي. أول نقطة في الجدول خلفية BS فقط وآخر نقطة أمامية FS فقط.</p>';
+    +'<p class="note">التحقق الحسابي (تقفيل الميزانية): ΣBS − ΣFS = '+fmt(check,3)+' م ، وفرق منسوب نقطة الإغلاق عن الروبير = '+fmt(expected,3)+' م — '+(Math.abs(check-expected)<0.0005?'القيمتان متطابقتان ✓ والحساب سليم.':'القيمتان غير متطابقتين — راجع الإدخال.')+'</p>';
   openSheet("ورقة تحقيق ميزانية — طريقة منسوب سطح الميزان", body, "elderwy-leveling-table");
 }
 $("lvlPdf").addEventListener("click",lvlReport);
@@ -5673,7 +5840,6 @@ function grReport(){
   if(cv&&cv.style.display!=="none"){
     try{ body+='<h2>رسم الشبكة (الأصفر = حفر ، الأخضر = ردم)</h2><img class="sh-img" alt="رسم الشبكة وخلايا الحفر والردم" src="'+cv.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: منسوب الأرض عند أي نقطة = منسوب سطح الميزان − قراءتها ، وعمق الحفر = منسوب الأرض − المنسوب الإنشائي (الموجب حفر والسالب ردم). حجم كل خلية بطريقة متوسط الأركان الأربعة، وفي الخلايا المختلطة يتوزع الحجم بين الحفر والردم بنسبة مجموع أعماق كل منهما.</p>';
   openSheet("ورقة الميزانية الشبكية — حجوم الحفر والردم", body, "elderwy-grid-leveling");
 }
 $("grPdf").addEventListener("click",grReport);
@@ -5692,7 +5858,7 @@ function swReport(){
   var lastInv=rows[rows.length-1].inv;
   var V=swVelocity(d,S), Q=V*(Math.PI*dM*dM/4);
   var minP=swMinSlopePct(d), usedP=S*100;
-  var slopeModeTxt=$("swSlopeMode").value==="code"?"الميل بالكود المصري — أقل ميل مسموح للقطر":"الميل اليدوي — مكتوب يدوياً";
+  var slopeModeTxt=$("swSlopeMode").value==="code"?"الميل بالكود المصري":"الميل اليدوي — مكتوب يدوياً";
   var benchLevel=num("swBenchLevel"), benchReading=num("swBenchReading");
   var body='<h2>بيانات الخط</h2><div class="kv">'
     +kv("قطر الماسورة (مم)",fmt(d,0))
@@ -5714,7 +5880,6 @@ function swReport(){
     +(benchReading===null?kv("قراءة القامة على الروبير BS (م)","— لم تُدخل"):kv("قراءة القامة على الروبير BS (م)",fmt(benchReading,3)))
     +(HI===null?kv("منسوب سطح الميزان HI (م)","—"):kv("منسوب سطح الميزان HI (م)",fmt(HI,3)))
     +'</div>'
-    +'<p class="note">منسوب سطح الميزان HI = منسوب الروبير + قراءة القامة عليه، وقراءة القامة المتوقعة على الأرض الطبيعية عند كل منهول = HI − منسوب الأرض الطبيعية عنده.</p>'
     +(usedP<minP-1e-9?'<p class="note">⚠ تنبيه: الميل المستخدم أقل من الحد الأدنى بالكود المصري لهذا القطر — سرعة السريان ستقل عن سرعة التنظيف الذاتي (٠٫٦١ م/ث) والرواسب قد تتراكم في الخط.</p>':"")
     +'<h2>جدول المنهولات والمناسيب</h2>'
     +'<table><thead><tr><th>المنهول</th><th class="num">المحطة (م)</th><th class="num">منسوب الأرض الطبيعية (م)</th><th class="num">منسوب القاع Invert (م)</th><th class="num">قاع الحفر (م)</th><th class="num">عمق الحفر (م)</th><th class="num">هبوط الوصلة (م)</th><th class="num">منسوب ظهر الماسورة (م)</th><th class="num">الغطاء فوق الظهر (م)</th><th class="num">قراءة القامة على الأرض (م)</th></tr></thead><tbody>';
@@ -5726,7 +5891,6 @@ function swReport(){
   if(cv2&&cv2.style.display!=="none"){
     try{ body+='<h2>البروفيل الطولي للخط</h2><img class="sh-img" alt="رسم البروفيل الطولي لخط الصرف" src="'+cv2.toDataURL("image/png")+'">'; }catch(e){}
   }
-  body+='<p class="note">طريقة الحساب: منسوب القاع (Invert) عند أي منهول = منسوب قاع البداية − الميل × المسافة التراكمية من البداية. قاع الحفر = الـ Invert − '+fmt(bed,2)+' م (سمك الفرشة تحت الماسورة)، وعمق الحفر = منسوب الأرض الطبيعية − قاع الحفر. سرعة السريان عند الامتلاء بمعادلة ماننج (n = 0.013 ، R = القطر ÷ ٤ عند الامتلاء الكامل) ، والتصرف = السرعة × مساحة المقطع. أقل ميل بالكود المصري من جدول (١٤/١) «أقل ميل لمواسير الصرف الصحي» — أسس تصميم وتخطيط شبكات تجميع مياه الصرف الصحي بالانحدار.</p>';
   openSheet("ورقة مناسيب خط صرف بالميل — الكود المصري", body, "elderwy-sewer-line");
 }
 $("swPdf").addEventListener("click",swReport);
@@ -5903,7 +6067,7 @@ $("ccPdf").addEventListener("click",ccReport);
 
 /* Points on a circle boundary */
 function cpReport(){
-  if(!cpLast){ $("cpOut").innerHTML='<p class="empty-note">احسب إحداثيات النقاط على الحدود الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  if(!cpLast){ $("cpOut").innerHTML='<p class="empty-note">احسب على الحدود الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
   var d=cpLast;
   var body='<h2>بيانات الدائرة</h2><div class="kv">'
     +kv("السنتر — X",fmt(d.cx,3))+kv("السنتر — Y",fmt(d.cy,3))
@@ -5927,7 +6091,7 @@ $("cpPdf").addEventListener("click",cpReport);
 
 /* Divide a line + offsets */
 function ldReport(){
-  if(!ldLast){ $("ldOut").innerHTML='<p class="empty-note">احسب إحداثيات المحطات والأوفست الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
+  if(!ldLast){ $("ldOut").innerHTML='<p class="empty-note">احسب الأول قبل تصدير ورقة الـ PDF.</p>'; return; }
   var d=ldLast;
   var body='<h2>بيانات الخط</h2><div class="kv">'
     +kv("نقطة البداية P1 — X",fmt(d.x1,3))+kv("نقطة البداية P1 — Y",fmt(d.y1,3))
@@ -6013,10 +6177,10 @@ function lwSheet(title,fileBase,sections){
   });
   if(!any){
     var first=$(sections[0].id);
-    if(first) first.innerHTML='<p class="empty-note">احسب الأول من الأداة دي وبعدين دوس زرار الـ PDF — الورقة بتتاخد من النتيجة اللي هتظهر هنا بخطوات حلها.</p>';
+    if(first) first.innerHTML='<p class="empty-note">احسب الأول.</p>';
     return;
   }
-  openSheet(title, body, fileBase, "تطبيق المساحة الشامل — قوانين مساحية وحلول", "الورقة فيها النتيجة وخطوات الحل والقانون المستخدم، زي ما ظهروا في الأداة بالظبط.");
+  openSheet(title, body, fileBase, "تطبيق المساحة الشامل — القوانين المساحية");
 }
 $("lwUPdf").addEventListener("click",function(){ lwSheet("ورقة تحويل وحدات المساحة — فدان وقيراط وسهم","elderwy-law-area-units",[{id:"lwUOut",head:"نتيجة التحويل"}]); });
 $("lwTriPdf").addEventListener("click",function(){ lwSheet("ورقة حساب مثلث","elderwy-law-triangle",[{id:"lwTriOut",head:"نتيجة حساب المثلث"}]); });
@@ -6611,8 +6775,7 @@ function initUtmMap(cb){
           $("utmBatchStatus").textContent="اتضافت نقطة من الخريطة ("+fmt(la,8)+"، "+fmt(lo,8)+") لجدول التحويل الدفعي";
           drawUtmPoints(utmBatchRowsAsPoints(),false);
         }else{
-          $("utmMapHint").textContent="دي نقطة ("+fmt(la,8)+"، "+fmt(lo,8)+") — فعّل «أضف بالضغط على الخريطة» من كارت التحويل الدفعي عشان تضيف النقاط للجدول.";
-          if(utmLayer){utmLayer.clearLayers();L.circleMarker([la,lo],{radius:8,color:"#fff",weight:2.5,fillColor:"#be185d",fillOpacity:1}).addTo(utmLayer).bindPopup("نقطة مختارة من الخريطة<br>"+fmt(la,8)+", "+fmt(lo,8))}
+                    if(utmLayer){utmLayer.clearLayers();L.circleMarker([la,lo],{radius:8,color:"#fff",weight:2.5,fillColor:"#be185d",fillOpacity:1}).addTo(utmLayer).bindPopup("نقطة مختارة من الخريطة<br>"+fmt(la,8)+", "+fmt(lo,8))}
         }
       });
     }
@@ -6657,22 +6820,17 @@ var utmDir="fwd";
 function utmIsRev(){return utmDir==="rev"}
 function applyUtmDir(){
   var rev=utmIsRev();
-  $("utmDirToggle").textContent=rev?"🔀 اتجاه التحويل: UTM ← خط عرض وطول — دوس للتبديل للعكس":"🔀 اتجاه التحويل: خط عرض وطول ← UTM — دوس للتبديل للعكس";
+  $("utmDirToggle").textContent=rev?"🔀 UTM ← خط عرض وطول":"🔀 خط عرض وطول ← UTM";
   $("utmDirToggle").setAttribute("aria-pressed",rev?"true":"false");
   $("utmRevHemiWrap").style.display=rev?"inline-flex":"none";
   $("utmColAHead").textContent=rev?"الشرقيات E (م)":"خط العرض";
   $("utmColBHead").textContent=rev?"الشماليات N (م)":"خط الطول";
   document.querySelectorAll("#panel-convert-utm .ub-zone-cell").forEach(function(c){c.style.display=rev?"":"none"});
-  $("utmBatchSub").textContent=rev
-    ?"أضف النقاط سطر ورا سطر (الاسم + الشرقيات E + الشماليات N + المنطقة Zone)، وبعدين دوس «حوّل الكل دفعة واحدة» عشان تطلع خط العرض وخط الطول لكل نقطة. الأرقام بتتكتب صافية بدون فواصل آلاف (مثال: 286235.003)."
-    :"أضف النقاط سطر ورا سطر (الاسم + خط العرض + خط الطول)، أو أضف نقطة من موقعك الحالي أو بالضغط على الخريطة تحت، وبعدين دوس «حوّل الكل دفعة واحدة». إحداثيات UTM الناتجة بتظهر بأرقام صافية بدون فواصل آلاف (مثال: 286235.003).";
-  $("utmPasteLabel").textContent=rev
-    ?"الصق الإحداثيات — كل سطر نقطة واحدة بالشكل: الاسم، الشرقيات E، الشماليات N، المنطقة Zone (أو الشرقيات والشماليات والمنطقة بس)"
-    :"الصق الإحداثيات — كل سطر نقطة واحدة بالشكل: الاسم، خط العرض، خط الطول (أو خط العرض وخط الطول بس)";
+  $("utmPasteLabel").textContent="الصق الإحداثيات";
   $("utmPaste").setAttribute("placeholder",rev?"Point A, 329900.830, 3325018.940, 36\nPoint B, 286235.003, 3051234.500, 36":"Point A, 30.04442000, 31.23571200\nPoint B, 27.74050000, 30.84690000");
   $("utmAddGps").style.display=rev?"none":"";
   $("utmPickBtn").style.display=rev?"none":"";
-  if(rev&&utmPick){utmPick=false;$("utmPickBtn").classList.remove("utm-pick-on");$("utmPickBtn").setAttribute("aria-pressed","false");$("utmPickBtn").textContent="🗺️ أضف بالضغط على الخريطة"}
+  if(rev&&utmPick){utmPick=false;$("utmPickBtn").classList.remove("utm-pick-on");$("utmPickBtn").setAttribute("aria-pressed","false");$("utmPickBtn").textContent="🗺️ بالضغط على الخريطة"}
   $("utmBatchBody").querySelectorAll("tr").forEach(function(tr){
     var a=tr.querySelector(".ub-lat"),b=tr.querySelector(".ub-lon");
     if(a){a.placeholder=rev?"329900.830":"30.04442000";a.setAttribute("aria-label",rev?"الشرقيات E بالمتر":"خط العرض")}
@@ -6689,7 +6847,7 @@ $("utmDirToggle").addEventListener("click",function(){
   });
   if(utmLayer)utmLayer.clearLayers();
   applyUtmDir();
-  $("utmBatchStatus").textContent=utmIsRev()?"اتبدّل الاتجاه: دلوقتي التحويل من UTM (شرقيات وشماليات ومنطقة) إلى خط عرض وطول — اكتب الإحداثيات ودوس «حوّل الكل دفعة واحدة»":"اتبدّل الاتجاه: دلوقتي التحويل من خط العرض وخط الطول إلى UTM — اكتب الإحداثيات ودوس «حوّل الكل دفعة واحدة»";
+  $("utmBatchStatus").textContent="";
 });
 function addUtmRow(name,lat,lon,zone){
   var tb=$("utmBatchBody");
@@ -6745,7 +6903,7 @@ $("utmPickBtn").addEventListener("click",function(){
   utmPick=!utmPick;
   this.classList.toggle("utm-pick-on",utmPick);
   this.setAttribute("aria-pressed",utmPick?"true":"false");
-  this.textContent=utmPick?"🗺️ وضع الإضافة من الخريطة شغّال — اضغط على الخريطة":"🗺️ أضف بالضغط على الخريطة";
+  this.textContent=utmPick?"🗺️ وضع الإضافة من الخريطة شغّال — اضغط على الخريطة":"🗺️ بالضغط على الخريطة";
   if(utmPick){initUtmMap();$("utmMap").scrollIntoView({behavior:"smooth",block:"center"});$("utmBatchStatus").textContent="وضع الإضافة من الخريطة شغّال: كل ضغطة على الخريطة هتضيف سطر جديد في الجدول"}
 });
 $("utmPasteBtn").addEventListener("click",function(){
@@ -6914,7 +7072,6 @@ $("utmExpPdf").addEventListener("click",function(){
     body+='<tr><td class="num">'+(i+1)+'</td><td>'+escH(p.name)+'</td><td class="num">'+fmt(p.lat,8)+'</td><td class="num">'+fmt(p.lon,8)+'</td><td class="num">'+p.zone+p.band+'</td><td class="num">'+p.E.toFixed(3)+'</td><td class="num">'+p.N.toFixed(3)+'</td></tr>';
   });
   body+='</tbody></table>'
-    +'<p class="note">الإحداثيات بنظام UTM على مرجع WGS84: الشرقيات والشماليات بالمتر مكتوبة بأرقام صافية بدون فواصل آلاف، ومع كل نقطة منطقتها (Zone) وخط العرض وخط الطول بالدرجات العشرية.</p>';
   openSheet(utmIsRev()?"نتائج تحويل إحداثيات UTM إلى خط عرض وطول":"نتائج تحويل الإحداثيات إلى UTM", body, "elderwy-utm-conversion",
     "تطبيق المساحة الشامل — تحويل إحداثيات UTM",
     "الشرقيات والشماليات بالمتر، وخطوط العرض والطول بالدرجات العشرية (WGS84).");
@@ -7134,7 +7291,6 @@ var lwD2R=Math.PI/180, lwR2D=180/Math.PI;
 function statAr(k,v,hl){return '<div class="stat'+(hl?' hl':'')+'"><div class="k">'+k+'</div><div class="v" style="font-size:1.02rem">'+v+'</div></div>'}
 function lwRes(outId,stats,steps){
   var h='<div class="results">'+stats+'</div>';
-  if(steps&&steps.length)h+='<div class="steps"><div class="steps-t">📝 خطوات الحل — والقانون المستخدم في كل خطوة</div><ol>'+steps.map(function(s){return '<li>'+s+'</li>'}).join("")+'</ol></div>';
   $(outId).innerHTML=h;
 }
 function lwErr(outId,msg){$(outId).innerHTML='<p class="empty-note">'+msg+'</p>'}

@@ -145,6 +145,12 @@
   .tool-card.sel{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 9%,var(--surface))}
   .gpanel{display:none}
   .gpanel.open{display:block;animation:fade .25s ease}
+  /* كل بند خياراته بتفتح تحته مباشرة جوه شبكة البنود نفسها، مش بعد الشبكة كلها */
+  .gps-tools .gpanel{grid-column:1/-1;margin-bottom:0}
+  .land-corner{background:#c47b12;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font-weight:900;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .land-corner.first{background:#0e6b4f;width:28px;height:28px;line-height:24px;font-size:13px}
+  .side-label{background:rgba(17,17,17,.85);color:#fff;border:none;font-weight:800;font-size:11px;padding:2px 7px;border-radius:999px}
+  .side-label:before{display:none}
   @media (prefers-reduced-motion: reduce){.gpanel.open{animation:none}}
   .map-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .layer-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;font-family:inherit;font-weight:800;cursor:pointer;min-height:40px}
@@ -181,6 +187,7 @@
   .mode-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
   .mode-btn{flex:1 1 28%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 6px;font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;min-height:54px}
   .mode-btn.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .map-modes .mode-btn{flex:1 1 20%;font-size:.88rem;padding:10px 2px}
   .mode-btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
   .autosave-row{display:flex;gap:12px;align-items:flex-start;background:var(--chip);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 10px}
   .autosave-switch{flex:0 0 auto;width:58px;height:34px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface2);position:relative;cursor:pointer;padding:0;min-height:34px}
@@ -334,11 +341,20 @@
   .sheet .steps .steps-t{font-weight:900;color:#0e6b4f}
   .sheet .steps ol{margin:6px 0 0;padding-right:22px}
   .sheet .formula{font-size:.9rem;color:#44524a;margin-top:8px;line-height:1.7}
+  /* أثناء تصوير الورقة للـ PDF: عرض ثابت زي المعاينة على الكمبيوتر مهما كان عرض
+     التليفون، والجداول العريضة بتتظبط على عرض الورقة بدل ما تتقص من الجنب */
+  .sheet.pdf-capture .tbl-wrap{overflow:visible;margin:0;padding:0}
+  .sheet.pdf-capture table{min-width:0 !important;width:100%}
+  .sheet.pdf-capture th,.sheet.pdf-capture td{word-break:break-word}
   @media print{
+    @page{size:A4;margin:10mm}
     body>*{display:none !important}
     #pdfOverlay{display:block !important;position:static;background:#fff;padding:0;overflow:visible}
     #pdfOverlay .pdf-bar{display:none !important}
-    .sheet{box-shadow:none;max-width:none;border-radius:0;padding:10px}
+    .sheet{box-shadow:none;max-width:none;width:100%;border-radius:0;padding:10px}
+    .sheet .tbl-wrap{overflow:visible;margin:0;padding:0}
+    .sheet table{min-width:0 !important;width:100%}
+    .sheet th,.sheet td{word-break:break-word}
   }
 </style>
 </head>
@@ -376,24 +392,21 @@
   </div>
 
   <div class="home-grid gps-tools" role="navigation" aria-label="أدوات الخريطة والقياس">
-    <button class="tool-card sel" data-gtool="measure" type="button" style="--tc:#0e6b4f" aria-expanded="true"><span class="tc-ic">📏</span><span class="tc-t">قياس مساحة الأرض</span></button>
+    <button class="tool-card sel" data-gtool="measure" type="button" style="--tc:#0e6b4f" aria-expanded="true"><span class="tc-ic">📏</span><span class="tc-t">قياس مساحة أرض من الخريطة</span></button>
     <button class="tool-card" data-gtool="path" type="button" style="--tc:#1565c0" aria-expanded="false"><span class="tc-ic">🚶</span><span class="tc-t">رسم مسار شارع</span></button>
-    <button class="tool-card" data-gtool="import" type="button" style="--tc:#6a1b9a" aria-expanded="false"><span class="tc-ic">📥</span><span class="tc-t">استيراد مشروع KMZ</span></button>
+    <button class="tool-card" data-gtool="import" type="button" style="--tc:#6a1b9a" aria-expanded="false"><span class="tc-ic">📥</span><span class="tc-t">استيراد مشروع KMZ / DXF</span></button>
     <button class="tool-card" data-gtool="pins" type="button" style="--tc:#c47b12" aria-expanded="false"><span class="tc-ic">📌</span><span class="tc-t">تثبيت نقطة</span></button>
     <button class="tool-card" data-gtool="export" type="button" style="--tc:#0e7490" aria-expanded="false"><span class="tc-ic">⬇</span><span class="tc-t">تصدير البيانات</span></button>
   </div>
 
   <div class="card gpanel open" id="gpanel-measure">
-    <h2>قياس مساحة الأرض</h2>
-    <div class="results" style="margin-top:12px">
-      <div class="stat"><div class="k">خط العرض</div><div class="v num" id="gpsLat">—</div></div>
-      <div class="stat"><div class="k">خط الطول</div><div class="v num" id="gpsLon">—</div></div>
-      <div class="stat"><div class="k">الدقة (متر)</div><div class="v num" id="gpsAcc">—</div></div>
-      <div class="stat"><div class="k">الارتفاع (متر)</div><div class="v num" id="gpsAlt">—</div></div>
-      <div class="stat"><div class="k">سرعة الحركة (كم/س)</div><div class="v num" id="gpsSpeed">—</div></div>
-    </div>
+    <h2>قياس مساحة أرض من الخريطة</h2>
+    <p class="sub" style="margin-bottom:8px">دوس «ابدأ التثبيت على الخريطة» وبعدين اضغط على الخريطة عند كل ركن من أركان الأرض بالترتيب، وآخر نقطة اقفلها على أول نقطة (اضغط عليها أو دوس «قفل الشكل») وهتتحسب المساحة والمحيط وأطوال الأضلاع.</p>
+    <div class="gps-status" style="margin:8px 0"><span class="dot" id="landDot"></span><span id="landStatus">لسه مفيش أركان متثبتة على الخريطة</span></div>
     <div class="actions">
-      <button class="btn btn-amber" id="gpsAdd" disabled>أضف نقطة عند موقعي</button>
+      <button class="btn btn-primary" id="landModeBtn" type="button">📍 ابدأ التثبيت على الخريطة</button>
+      <button class="btn btn-amber" id="landCloseBtn" type="button" disabled>✔ قفل الشكل وحساب المساحة</button>
+      <button class="btn btn-ghost" id="gpsAdd" disabled>أضف ركن عند موقعي (GPS)</button>
       <button class="btn btn-ghost" id="gpsUndo" disabled>تراجع</button>
       <button class="btn btn-danger" id="gpsClear" disabled>مسح الكل</button>
     </div>
@@ -464,8 +477,9 @@
       <div class="stat hl"><div class="k">المساحة</div><div class="v"><span class="num" id="gpsAreaM">0</span> <small>م²</small></div></div>
       <div class="stat"><div class="k">المحيط</div><div class="v"><span class="num" id="gpsPerim">0</span> <small>متر</small></div></div>
       <div class="stat"><div class="k">بالفدان والقيراط</div><div class="v" id="gpsAreaEg" style="font-size:1.05rem">—</div></div>
-      <div class="stat"><div class="k">عدد النقاط</div><div class="v num" id="gpsCount">0</div></div>
+      <div class="stat"><div class="k">عدد الأركان</div><div class="v num" id="gpsCount">0</div></div>
     </div>
+    <div class="results" id="gpsSides" style="display:none"></div>
     </div>
 
     <div id="mapBlock">
@@ -486,7 +500,14 @@
       <button class="draw-btn draw-save" id="drawSave" type="button">✔ إنهاء وحفظ</button>
       <button class="draw-btn draw-cancel" id="drawCancel" type="button">✖ إلغاء</button>
     </div>
-    <div class="mode-row" role="group" aria-label="أدوات الخريطة">
+    <div class="draw-bar" id="landBar" hidden>
+      <span class="draw-info" id="landInfo">📐 قياس أرض من الخريطة — اضغط على الخريطة عند كل ركن</span>
+      <button class="draw-btn" id="landUndo" type="button">↩ تراجع</button>
+      <button class="draw-btn draw-save" id="landClose" type="button">✔ قفل الشكل</button>
+      <button class="draw-btn draw-cancel" id="landClear" type="button">✖ مسح</button>
+    </div>
+    <div class="mode-row map-modes" role="group" aria-label="أدوات الخريطة">
+      <button class="mode-btn" id="landStart" type="button">📐 قياس أرض</button>
       <button class="mode-btn" id="pathStart" type="button">🛣️ رسم مسار</button>
       <button class="mode-btn" id="pinModeBtn" type="button">📌 تثبيت نقطة</button>
       <button class="mode-btn" id="editModeBtn" type="button">✏️ تعديل</button>
@@ -539,11 +560,21 @@
       </div>
 
   <div class="card gpanel" id="gpanel-import">
-      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📥 استيراد KMZ / KML</h3>
+      <h3 style="margin:0 0 4px;font-size:1.08rem;font-weight:800">📥 استيراد مشروع KMZ / DXF</h3>
       <div class="gps-status" style="margin:8px 0"><span class="dot" id="importDot"></span><span id="importStatus">لسه مفيش مشروع اتضاف</span></div>
       <div class="actions">
         <button class="btn btn-primary btn-sm" id="importKmzBtn" type="button">📥 اختر ملف KMZ / KML</button>
         <input type="file" id="importFile" accept=".kmz,.kml" style="display:none">
+        <button class="btn btn-amber btn-sm" id="importDxfBtn" type="button">📥 اختر ملف DXF</button>
+        <input type="file" id="importDxfFile" accept=".dxf" style="display:none">
+      </div>
+      <div class="field" style="margin-top:12px;max-width:280px">
+        <label for="dxfZone">منطقة UTM لإحداثيات ملف DXF</label>
+        <select id="dxfZone">
+          <option value="35">35 — غرب مصر</option>
+          <option value="36" selected>36 — وسط مصر وشرقها</option>
+          <option value="37">37 — أقصى الشرق</option>
+        </select>
       </div>
     </div>
 
@@ -2164,7 +2195,14 @@ document.querySelectorAll("[data-go]").forEach(function(b){
 
 /* ---------- GPS page sub-tools: the icon tiles under the map ----------
    Each tile opens its own data panel (one at a time); every panel works
-   with the same map at the top of the page. */
+   with the same map at the top of the page. The panel itself sits inside
+   the tiles grid, directly under its own tile's row — tapping «رسم مسار
+   شارع» shows the path options right under that tile, not after the
+   whole grid. */
+document.querySelectorAll("[data-gtool]").forEach(function(b){
+  var panel=$("gpanel-"+b.getAttribute("data-gtool"));
+  if(panel&&b.parentNode)b.parentNode.insertBefore(panel,b.nextSibling);
+});
 function openGPanel(name){
   document.querySelectorAll("#panel-gps .gpanel").forEach(function(p){p.classList.toggle("open",p.id==="gpanel-"+name)});
   document.querySelectorAll("[data-gtool]").forEach(function(b){
@@ -2180,7 +2218,8 @@ document.querySelectorAll("[data-gtool]").forEach(function(b){
       panel.classList.remove("open");b.classList.remove("sel");b.setAttribute("aria-expanded","false");return;
     }
     openGPanel(name);
-    if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
+    /* البند وخياراته يبانوا مع بعض: البند فوق وخياراته تحته على طول */
+    b.scrollIntoView({behavior:"smooth",block:"start"});
   });
 });
 
@@ -2256,6 +2295,7 @@ function ensurePdfLibs(cb){
 
 /* ---------- GPS ---------- */
 var watchId=null, curPos=null, gpsPts=[], gpsOrigin=null;
+var landMode=false, landClosed=false; /* قياس أرض من الخريطة: تثبيت أركان بالضغط، وآخر نقطة تقفل مع أول نقطة */
 var curSpeedMs=0, lastRawFix=null; /* سرعة الحركة الحالية (م/ث) — بتتحدّث مع كل قراءة وبتوجّه فلاتر التنقية وحدود قبول نقاط المسار */
 $("gpsStart").addEventListener("click",function(){
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;
@@ -2269,10 +2309,6 @@ $("gpsStart").addEventListener("click",function(){
     var acc=p.coords.accuracy;
     var q=acc==null?"":(acc<=1?" — دقة ممتازة (مستوى المتر)":acc<=3?" — دقة عالية":acc<=5?" — دقة جيدة":acc<=10?" — دقة متوسطة":" — دقة ضعيفة، اخرج لمكان مفتوح واستنى الإشارة تستقر");
     $("gpsStatus").textContent="GPS شغال — الموقع محدّث الآن"+q;
-    $("gpsLat").textContent=fmt(p.coords.latitude,8);
-    $("gpsLon").textContent=fmt(p.coords.longitude,8);
-    $("gpsAcc").textContent=acc!=null?fmt(acc,1):"—";
-    $("gpsAlt").textContent=p.coords.altitude!=null?fmt(p.coords.altitude,1):"—";
     $("gpsAdd").disabled=false;
     /* سرعة الحركة: من حساس الجهاز لو متاحة، وإلا بتتحسب من المسافة بين آخر قراءتين خام — الفلاتر وحدود القبول بتتظبط عليها، عشان الرسم يشتغل وانت سايق زي ما بيشتغل وانت ماشي */
     var spd=p.coords.speed;
@@ -2283,7 +2319,6 @@ $("gpsStart").addEventListener("click",function(){
     }
     lastRawFix={lat:p.coords.latitude,lon:p.coords.longitude,t:p.timestamp};
     if(spd!=null&&!isNaN(spd))curSpeedMs=curSpeedMs*0.5+Math.max(0,spd)*0.5;
-    var spEl=$("gpsSpeed");if(spEl)spEl.textContent=fmt(curSpeedMs*3.6,0);
     updateSmooth(p.coords.latitude,p.coords.longitude,acc);
     kalmanUpdate(p.coords.latitude,p.coords.longitude,acc,Date.now(),curSpeedMs);
     if(avgRun)collectAvgSample(p.coords.latitude,p.coords.longitude,acc);
@@ -2434,8 +2469,8 @@ $("avgStart").addEventListener("click",function(){
 $("avgUse").addEventListener("click",function(){
   if(!avgResult)return;
   var pt=applyCal(avgResult.lat,avgResult.lon);
-  if(!gpsOrigin)gpsOrigin=pt;
-  gpsPts.push(pt);refreshGPS();
+  landClosed=false;
+  addLandCorner(pt.lat,pt.lon);
   $("avgStatus").textContent="اتضافت النقطة المتوسطة (±"+fmt(avgResult.acc,2)+" م"+((calOffset&&calOffset.active)?"، بعد تصحيح المعايرة":"")+") كركن أرض رقم "+gpsPts.length+" — شوف المساحة والمحيط تحت";
 });
 $("avgPin").addEventListener("click",function(){
@@ -2471,24 +2506,74 @@ $("calClear").addEventListener("click",function(){
   $("calToggle").disabled=true;$("calClear").disabled=true;$("calToggle").textContent="تعطيل المعايرة";
   $("calStatus").textContent="اتحذفت المعايرة — القياسات كما هي من الـ GPS";
 });
+/* أطوال أضلاع الأرض: من كل ركن للي بعده، وآخر ضلع بيقفل من آخر ركن لأول ركن */
+function landSides(){
+  var sides=[];
+  for(var i=0;i<gpsPts.length;i++){
+    var j=(i+1)%gpsPts.length;
+    if(gpsPts.length<3&&j===0)break; /* بنقطتين بس: ضلع واحد بينهم، مفيش قفل لسه */
+    sides.push({from:i+1,to:j+1,len:havM(gpsPts[i].lat,gpsPts[i].lon,gpsPts[j].lat,gpsPts[j].lon),closing:j===0});
+  }
+  return sides;
+}
+function landCalc(){
+  if(gpsPts.length<3||!gpsOrigin)return null;
+  var local=gpsPts.map(function(pt){
+    var R=6371000, la=gpsOrigin.lat*Math.PI/180;
+    return {x:(pt.lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(la), y:(pt.lat-gpsOrigin.lat)*Math.PI/180*R};
+  });
+  return needCalc(local);
+}
 function refreshGPS(){
   var list=$("gpsPoints");list.innerHTML="";
-  gpsPts.forEach(function(pt,i){var c=document.createElement("span");c.className="pt-chip";c.textContent="نقطة "+(i+1)+": "+fmt(pt.lat,8)+", "+fmt(pt.lon,8);list.appendChild(c)});
+  gpsPts.forEach(function(pt,i){var c=document.createElement("span");c.className="pt-chip";c.textContent="ركن "+(i+1);list.appendChild(c)});
   $("gpsUndo").disabled=gpsPts.length===0;$("gpsClear").disabled=gpsPts.length===0;
-  if(gpsPts.length>=3){
-    var local=gpsPts.map(function(pt){
-      var R=6371000, la=gpsOrigin.lat*Math.PI/180;
-      return {x:(pt.lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(la), y:(pt.lat-gpsOrigin.lat)*Math.PI/180*R};
-    });
-    var r=needCalc(local);
+  var closeBtn=$("landCloseBtn");if(closeBtn)closeBtn.disabled=gpsPts.length<3||landClosed;
+  var r=landCalc(), sides=landSides();
+  if(r){
     $("gpsResults").style.display="grid";
     $("gpsAreaM").textContent=fmt(r.area,1);
     $("gpsPerim").textContent=fmt(r.perim,1);
     $("gpsAreaEg").textContent=egArea(r.area);
     $("gpsCount").textContent=gpsPts.length;
   } else {$("gpsResults").style.display="none"}
+  var sidesBox=$("gpsSides");
+  if(sidesBox){
+    if(sides.length){
+      sidesBox.style.display="grid";
+      sidesBox.innerHTML=sides.map(function(s){
+        return '<div class="stat'+(s.closing?' hl':'')+'"><div class="k">ضلع '+s.from+' ← '+s.to+(s.closing?' (ضلع القفل)':'')+'</div><div class="v"><span class="num">'+fmt(s.len,1)+'</span> <small>متر</small></div></div>';
+      }).join("");
+    }else{sidesBox.style.display="none";sidesBox.innerHTML=""}
+  }
+  /* شريط القياس تحت الخريطة + حالة البند: نفس المعلومة في المكانين */
+  var info;
+  if(!gpsPts.length)info="📐 قياس أرض من الخريطة — اضغط على الخريطة عند أول ركن";
+  else if(gpsPts.length<3)info="📐 الأركان: "+gpsPts.length+" — كمّل تثبيت باقي الأركان على الخريطة"+(sides.length?" • الضلع الحالي: "+fmt(sides[0].len,1)+" م":"");
+  else info="📐 الأركان: "+gpsPts.length+" • المساحة: "+fmt(r.area,1)+" م² ("+egArea(r.area)+") • المحيط: "+fmt(r.perim,1)+" م"+(landClosed?" • ✔ الشكل مقفول على أول ركن":" • اضغط على أول ركن أو دوس «قفل الشكل» عشان تقفل آخر نقطة مع أول نقطة");
+  var bar=$("landBar");if(bar){bar.hidden=!(landMode||gpsPts.length);$("landInfo").textContent=info}
+  var st=$("landStatus");if(st)st.textContent=gpsPts.length?info.replace(/^📐 /,""):"لسه مفيش أركان متثبتة على الخريطة";
+  var dot=$("landDot");if(dot)dot.classList.toggle("on",landMode||landClosed);
   if(typeof syncAreaOnMap==="function")syncAreaOnMap();
   if(typeof editMode!=="undefined"&&editMode)buildEditMarkers();
+}
+function addLandCorner(lat,lon){
+  if(landClosed)return;
+  var pt={lat:lat,lon:lon};
+  if(!gpsOrigin)gpsOrigin=pt;
+  gpsPts.push(pt);
+  refreshGPS();
+}
+function closeLandShape(){
+  if(gpsPts.length<3){
+    var st=$("landStatus");if(st)st.textContent="ثبّت ٣ أركان على الأقل على الخريطة الأول، وبعدين اقفل الشكل على أول ركن";
+    return;
+  }
+  landClosed=true;
+  if(typeof setMode==="function"&&typeof curMode!=="undefined"&&curMode==="land")setMode("none");
+  refreshGPS();
+  var r=landCalc();
+  if(r)$("landStatus").textContent="✔ اتقفل الشكل — آخر نقطة اتقفلت مع أول نقطة. المساحة: "+fmt(r.area,1)+" م² ("+egArea(r.area)+") • المحيط: "+fmt(r.perim,1)+" متر. تقدر تعدّل الأركان بوضع «✏️ تعديل» أو تصدّر من بند «تصدير البيانات»";
 }
 $("gpsAdd").addEventListener("click",function(){
   if(!curPos)return;
@@ -2499,13 +2584,16 @@ $("gpsAdd").addEventListener("click",function(){
     return;
   }
   var bp=bestLatLon();if(!bp)return;
-  var pt={lat:bp.lat,lon:bp.lon};
-  if(!gpsOrigin)gpsOrigin=pt;
-  gpsPts.push(pt);refreshGPS();
-  $("gpsStatus").textContent="اتضافت نقطة "+gpsPts.length+" بالموقع المنقّى (دقة القراءة ±"+(rawAcc!=null?fmt(rawAcc,1):"—")+" م)";
+  landClosed=false;
+  addLandCorner(bp.lat,bp.lon);
+  $("gpsStatus").textContent="اتضاف ركن "+gpsPts.length+" عند موقعك بالموقع المنقّى (دقة القراءة ±"+(rawAcc!=null?fmt(rawAcc,1):"—")+" م)";
 });
-$("gpsUndo").addEventListener("click",function(){gpsPts.pop();if(gpsPts.length===0)gpsOrigin=null;refreshGPS()});
-$("gpsClear").addEventListener("click",function(){gpsPts=[];gpsOrigin=null;refreshGPS()});
+$("gpsUndo").addEventListener("click",function(){gpsPts.pop();landClosed=false;if(gpsPts.length===0)gpsOrigin=null;refreshGPS()});
+$("gpsClear").addEventListener("click",function(){gpsPts=[];gpsOrigin=null;landClosed=false;refreshGPS()});
+$("landCloseBtn").addEventListener("click",closeLandShape);
+$("landClose").addEventListener("click",closeLandShape);
+$("landUndo").addEventListener("click",function(){$("gpsUndo").click()});
+$("landClear").addEventListener("click",function(){$("gpsClear").click()});
 
 /* ---------- Satellite Map + Street Paths (Google Earth style) ---------- */
 var map=null, satLayer=null, labelLayer=null, streetLayer=null, meMarker=null, meCircle=null, areaLayer=null, currentLine=null, pathVertexLayer=null;
@@ -2603,8 +2691,24 @@ function onMapPos(lat,lon,acc){
 }
 function syncAreaOnMap(){
   initMap();if(!map||!areaLayer)return;areaLayer.clearLayers();
-  gpsPts.forEach(function(p,i){L.circleMarker([p.lat,p.lon],{radius:6,color:"#fff",weight:2,fillColor:"#c47b12",fillOpacity:1,interactive:false}).addTo(areaLayer).bindTooltip("نقطة أرض "+(i+1),{permanent:false})});
-  if(gpsPts.length>=2){var latlngs=gpsPts.map(function(p){return [p.lat,p.lon]});if(gpsPts.length>=3)latlngs.push(latlngs[0]);L.polyline(latlngs,{color:"#ffb300",weight:3,dashArray:"6 4",interactive:false}).addTo(areaLayer)}
+  var latlngs=gpsPts.map(function(p){return [p.lat,p.lon]});
+  if(gpsPts.length>=3){
+    /* الشكل مقفول دايماً من آخر ركن لأول ركن، ومتلوّن من جوه عشان المساحة تبان */
+    L.polygon(latlngs,{color:"#ffb300",weight:3,dashArray:landClosed?null:"6 4",fillColor:"#ffb300",fillOpacity:landClosed?0.28:0.16,interactive:false}).addTo(areaLayer);
+  }else if(gpsPts.length===2){
+    L.polyline(latlngs,{color:"#ffb300",weight:3,dashArray:"6 4",interactive:false}).addTo(areaLayer);
+  }
+  /* طول كل ضلع مكتوب في نصه على الخريطة، وضلع القفل من آخر ركن لأول ركن */
+  landSides().forEach(function(s){
+    var a=gpsPts[s.from-1],b=gpsPts[s.to-1];
+    L.circleMarker([(a.lat+b.lat)/2,(a.lon+b.lon)/2],{radius:0,opacity:0,fillOpacity:0,interactive:false}).addTo(areaLayer)
+      .bindTooltip(fmt(s.len,1)+" م",{permanent:true,direction:"center",className:"side-label"});
+  });
+  gpsPts.forEach(function(p,i){
+    var first=i===0;
+    var icon=L.divIcon({className:"",html:'<div class="land-corner'+(first?" first":"")+'">'+(i+1)+'</div>',iconSize:first?[28,28]:[24,24],iconAnchor:first?[14,14]:[12,12]});
+    L.marker([p.lat,p.lon],{icon:icon,interactive:false}).addTo(areaLayer);
+  });
 }
 /* شريط الرسم فوق الخريطة نفسها: بيظهر طول ما فيه رسم جارٍ (يدوي أو بالمشي) وبيتحدّث مع كل نقطة */
 function syncDrawBar(){
@@ -2695,7 +2799,7 @@ function wireStreetLine(s){
   if(!s.line)return;
   s.line.on("click",function(e){
     /* أثناء الرسم اليدوي: الضغطة على خط شارع محفوظ بتتحسب نقطة في المسار الجاري — الخط المحفوظ مش بيبلع الضغطة */
-    if(typeof manualDrawing!=="undefined"&&manualDrawing){setTimeout(function(){if(map)map.closePopup()},0);handleMapClick(e.latlng);return}
+    if((typeof manualDrawing!=="undefined"&&manualDrawing)||(typeof landMode!=="undefined"&&landMode)){setTimeout(function(){if(map)map.closePopup()},0);handleMapClick(e.latlng);return}
     if(typeof editMode==="undefined"||!editMode||s.pts.length<2)return;
     var best=-1,bestD=Infinity;
     for(var i=0;i<s.pts.length-1;i++){
@@ -3312,7 +3416,7 @@ function createPin(lat,lon,name,note,alt){
   var pinObj={id:Date.now()+Math.random(),name:name,note:note||"",lat:lat,lon:lon,alt:alt||0,marker:mk};
   mk.bindTooltip(escXml(name),{permanent:true,direction:"top",offset:[0,-20],className:"pin-label"});
   mk.bindPopup(pinPopupHtml(pinObj));
-  mk.on("click",function(){if(typeof manualDrawing!=="undefined"&&manualDrawing){setTimeout(function(){if(map)map.closePopup()},0);handleMapClick(mk.getLatLng())}});
+  mk.on("click",function(){if((typeof manualDrawing!=="undefined"&&manualDrawing)||(typeof landMode!=="undefined"&&landMode)){setTimeout(function(){if(map)map.closePopup()},0);handleMapClick(mk.getLatLng())}});
   pinnedPts.push(pinObj);
   if(mk.dragging&&!(typeof editMode!=="undefined"&&editMode))mk.dragging.disable();
   mk.on("dragend",function(){var ll=mk.getLatLng();pinObj.lat=ll.lat;pinObj.lon=ll.lng;mk.setPopupContent(pinPopupHtml(pinObj));refreshPinList()});
@@ -3340,6 +3444,17 @@ function addPinAt(lat,lon,alt){
   refreshPinList();
 }
 function handleMapClick(latlng){
+  if(landMode){
+    if(landClosed){$("landStatus").textContent="الشكل مقفول خلاص — امسح أو تراجع لو عاوز تعدّل الأركان، أو فعّل وضع «✏️ تعديل» واسحب أي ركن";return}
+    /* الضغط على أول ركن (أو قريب منه) بعد ٣ أركان على الأقل بيقفل الشكل عليه */
+    if(gpsPts.length>=3&&map){
+      var p1=map.latLngToContainerPoint([gpsPts[0].lat,gpsPts[0].lon]);
+      var p2=map.latLngToContainerPoint(latlng);
+      if(p1.distanceTo(p2)<=30){closeLandShape();return}
+    }
+    addLandCorner(latlng.lat,latlng.lng);
+    return;
+  }
   if(manualDrawing){
     currentPath.push({lat:latlng.lat,lon:latlng.lng,t:Date.now()});
     drawCurrentPath();
@@ -3406,6 +3521,7 @@ var MODE_HINTS={
   pathWalk:"وضع رسم المسار بالحركة شغال: اتحرّك — ماشي أو راكب عربية — والخط بيترسم وراك بالـ GPS. دوس الزرار تاني عشان توقّف الرسم مؤقتاً، وبعدين «إنهاء وحفظ الشارع».",
   pathManual:"وضع رسم المسار اليدوي شغال: اضغط على الخريطة عند كل نقطة على طول الشارع والخط بيتوصّل بين ضغطاتك — من غير GPS. دوس الزرار تاني عشان توقّف مؤقتاً، وبعدين «إنهاء وحفظ الشارع».",
   pin:"وضع تثبيت النقاط شغال: دوس على أي مكان في الخريطة وهيتثبّت دبوس بالاسم المكتوب تحت.",
+  land:"وضع قياس أرض من الخريطة شغال: اضغط على الخريطة عند كل ركن بالترتيب، وآخر نقطة اقفلها على أول نقطة بالضغط عليها أو بزر «قفل الشكل» — المساحة والمحيط وأطوال الأضلاع بيتحسبوا على طول.",
   edit:"وضع التعديل شغال: اسحب أي نقطة ملوّنة أو دبوس لمكانه الصح — المسار والطول والمساحة بيتحدّثوا على طول. دوس على أي نقطة عشان تحذفها (أو تحذف المسار كله) من النافذة اللي هتفتح، ودوس على خط أي شارع محفوظ عشان تضيف نقطة جديدة في المكان ده. ومن قوائم الشوارع والنقاط اللي تحت تقدر تعدّل الأسامي أو تحذف أي عنصر خالص قبل التصدير."
 };
 function setMode(m){
@@ -3416,16 +3532,22 @@ function setMode(m){
     drawCurrentPath();
   }
   curMode=m;
-  if(map&&map.doubleClickZoom){if(m==="path"&&typeof pathMethod!=="undefined"&&pathMethod==="manual")map.doubleClickZoom.disable();else map.doubleClickZoom.enable()}
+  if(map&&map.doubleClickZoom){if((m==="path"&&typeof pathMethod!=="undefined"&&pathMethod==="manual")||m==="land")map.doubleClickZoom.disable();else map.doubleClickZoom.enable()}
+  $("landStart").classList.toggle("active",m==="land");
   $("pathStart").classList.toggle("active",m==="path");
   $("pinModeBtn").classList.toggle("active",m==="pin");
   $("editModeBtn").classList.toggle("active",m==="edit");
+  $("landStart").textContent=(m==="land")?"⏹ إيقاف القياس":"📐 قياس أرض";
+  $("landModeBtn").textContent=(m==="land")?"⏹ إيقاف التثبيت على الخريطة":"📍 ابدأ التثبيت على الخريطة";
+  $("landModeBtn").classList.toggle("btn-primary",m!=="land");
   $("pathStart").textContent=(m==="path")?"⏸ إيقاف الرسم":"🛣️ رسم مسار";
   $("pinModeBtn").textContent=(m==="pin")?"⏹ إيقاف التثبيت":"📌 تثبيت نقطة";
   $("editModeBtn").textContent=(m==="edit")?"✔ خلّصت التعديل":"✏️ تعديل";
   ($("modeHint")||{}).textContent=(m==="path")?((typeof pathMethod!=="undefined"&&pathMethod==="manual")?MODE_HINTS.pathManual:MODE_HINTS.pathWalk):(MODE_HINTS[m]||MODE_HINTS.none);
-  if(m==="path")openGPanel("path"); /* the mode works with its data panel under the map */
+  if(m==="path")openGPanel("path"); /* the mode works with its data panel under its tile */
   if(m==="pin")openGPanel("pins");
+  if(m==="land")openGPanel("measure");
+  landMode=(m==="land");
   var wantPin=(m==="pin");
   if(wantPin!==pinMode){pinMode=wantPin;$("pinDot").classList.toggle("on",pinMode)}
   var wantEdit=(m==="edit");
@@ -3436,7 +3558,17 @@ function setMode(m){
     if(typeof refreshPinPopups==="function")refreshPinPopups();
   }
   syncDrawBar();
+  refreshGPS(); /* شريط قياس الأرض وحالة البند بيتحدّثوا مع كل تبديل وضع */
 }
+function toggleLandMode(){
+  initMap();
+  if(curMode==="land"){setMode("none");return}
+  if(landClosed)landClosed=false; /* بدء قياس جديد على نفس الأركان بيفتح الشكل للتعديل */
+  setMode("land");
+  var mapEl=$("satMap");if(mapEl&&mapEl.scrollIntoView)mapEl.scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("landStart").addEventListener("click",toggleLandMode);
+$("landModeBtn").addEventListener("click",toggleLandMode);
 $("editModeBtn").addEventListener("click",function(){
   initMap();
   if(curMode==="edit"){setMode("none");return}
@@ -3689,6 +3821,7 @@ function importKmlText(text){
         if(gpsPts.length===0&&rpts.length>=3){
           gpsPts=rpts.map(function(p){return {lat:p.lat,lon:p.lon}});
           gpsOrigin={lat:gpsPts[0].lat,lon:gpsPts[0].lon};
+          landClosed=true;
           nLand++;
         }else if(rpts.length>=2){
           addImportedStreet(name||("حدود مستوردة "+(++streetSeq)),colorOf(pm),rpts.concat([rpts[0]]));
@@ -3735,6 +3868,240 @@ $("importFile").addEventListener("change",function(){
     });
   }).catch(function(err){
     setImportStatus("مقدرتش أفتح الملف: "+(err&&err.message?err.message:"خطأ غير معروف"),false);
+  });
+});
+/* ---------- DXF import: same idea as KMZ — read an AutoCAD project, show it
+   on the map, then edit/export it with the same tools. Points become pins,
+   lines/polylines become paths, a closed polyline on the LAND layer becomes
+   the measured land, and TEXT labels name the nearest item. Coordinates are
+   read as UTM (the zone picked in the panel) when they look like UTM, as
+   lon/lat when they look like degrees around Egypt, and otherwise as local
+   metres centred on the current map view. ---------- */
+function dxfCleanText(s){
+  return String(s||"")
+    .replace(/\\U\+([0-9A-Fa-f]{4})/g,function(m,h){return String.fromCharCode(parseInt(h,16))})
+    .replace(/\\P/g," ").replace(/\{\\[^}]*\}/g,"").replace(/[{}]/g,"")
+    .replace(/%%[a-zA-Z]/g,"").replace(/\s+/g," ").trim();
+}
+var DXF_ACI={1:"#e53935",2:"#c47b12",3:"#0e6b4f",4:"#0e7490",5:"#1565c0",6:"#6a1b9a",7:"#37474f",8:"#616161",9:"#9e9e9e",30:"#ef6c00",140:"#1565c0",150:"#0e7490",200:"#6a1b9a",250:"#616161"};
+function parseDxfEntities(text){
+  var lines=String(text).split(/\r\n|\r|\n/);
+  var pairs=[];
+  for(var i=0;i+1<lines.length;i+=2){
+    var code=parseInt(String(lines[i]).trim(),10);
+    if(isNaN(code))continue;
+    pairs.push([code,String(lines[i+1])]);
+  }
+  var section="", layerColors={}, entities=[], skipped=0;
+  var cur=null, curPoly=null;
+  function finishCur(){
+    if(!cur)return;
+    if(cur.type==="VERTEX"){
+      if(curPoly&&cur.pts.length)curPoly.pts.push(cur.pts[0]);
+    }else if(cur.type==="SEQEND"){
+      if(curPoly&&section==="ENTITIES")entities.push(curPoly);
+      curPoly=null;
+    }else if(cur.type==="POLYLINE"){
+      cur.pts=[];curPoly=(section==="ENTITIES")?cur:null;
+    }else if(section==="ENTITIES"){
+      entities.push(cur);
+    }
+    cur=null;
+  }
+  for(var k=0;k<pairs.length;k++){
+    var code=pairs[k][0], val=pairs[k][1].trim();
+    if(code===0){
+      finishCur();
+      if(val==="SECTION"){
+        section=(pairs[k+1]&&pairs[k+1][0]===2)?pairs[k+1][1].trim():"";
+        k++;continue;
+      }
+      if(val==="ENDSEC"){section="";continue}
+      if(val==="EOF")break;
+      cur={type:val,layer:"0",color:null,flags:0,pts:[],pt2:null,text:"",radius:0,a1:0,a2:0,ratio:1};
+      continue;
+    }
+    if(!cur)continue;
+    if(section==="TABLES"&&cur.type==="LAYER"){
+      if(code===2)cur.layer=val;
+      if(code===62)cur.color=parseInt(val,10);
+      if(code===2||code===62)layerColors[cur.layer]=cur.color;
+      continue;
+    }
+    if(section!=="ENTITIES")continue;
+    if(code===8)cur.layer=val;
+    else if(code===62)cur.color=parseInt(val,10);
+    else if(code===70)cur.flags=parseInt(val,10)||0;
+    else if(code===10)cur._x=parseFloat(val);
+    else if(code===20){if(cur._x!=null&&isFinite(cur._x)&&isFinite(parseFloat(val)))cur.pts.push({x:cur._x,y:parseFloat(val)});cur._x=null}
+    else if(code===11)cur._x2=parseFloat(val);
+    else if(code===21){if(cur._x2!=null&&isFinite(cur._x2)&&isFinite(parseFloat(val)))cur.pt2={x:cur._x2,y:parseFloat(val)};cur._x2=null}
+    else if(code===40){cur.radius=parseFloat(val)||0;cur.ratio=parseFloat(val)||1}
+    else if(code===41)cur.a1=parseFloat(val)||0;
+    else if(code===42&&cur.type==="ELLIPSE")cur.a2=parseFloat(val)||0;
+    else if(code===50)cur.a1=parseFloat(val)||0;
+    else if(code===51)cur.a2=parseFloat(val)||0;
+    else if(code===3&&cur.type==="MTEXT")cur.text+=val;
+    else if(code===1&&(cur.type==="TEXT"||cur.type==="MTEXT"))cur.text+=val;
+  }
+  finishCur();
+  if(curPoly)entities.push(curPoly);
+  entities.forEach(function(e){
+    if((e.color==null||e.color===256||e.color===0)&&layerColors[e.layer]!=null)e.color=layerColors[e.layer];
+    e.closed=(e.flags&1)===1;
+    /* ARC / ELLIPSE / big CIRCLE become sampled polylines in raw units */
+    if(e.type==="ARC"&&e.pts.length&&e.radius>0){
+      var c=e.pts[0],sweep=e.a2-e.a1;while(sweep<=0)sweep+=360;
+      var n=Math.max(8,Math.min(72,Math.ceil(sweep/5))),pts=[];
+      for(var j=0;j<=n;j++){var a=(e.a1+sweep*j/n)*Math.PI/180;pts.push({x:c.x+e.radius*Math.cos(a),y:c.y+e.radius*Math.sin(a)})}
+      e.pts=pts;e.type="LWPOLYLINE";
+    }else if(e.type==="ELLIPSE"&&e.pts.length&&e.pt2){
+      var cc=e.pts[0],mx=e.pt2.x,my=e.pt2.y;
+      var major=Math.sqrt(mx*mx+my*my),minor=major*(e.ratio||1);
+      var ux=major?mx/major:1,uy=major?my/major:0;
+      var st=e.a1,en=e.a2;if(en<=st)en+=Math.PI*2;
+      var nn=48,ep=[];
+      for(var q=0;q<=nn;q++){var t=st+(en-st)*q/nn;ep.push({x:cc.x+major*Math.cos(t)*ux-minor*Math.sin(t)*uy,y:cc.y+major*Math.cos(t)*uy+minor*Math.sin(t)*ux})}
+      e.pts=ep;e.type="LWPOLYLINE";e.closed=Math.abs((en-st)-Math.PI*2)<0.01;
+    }else if(e.type==="CIRCLE"&&e.pts.length&&e.radius>5){
+      var cen=e.pts[0],cp=[];
+      for(var w=0;w<48;w++){var aa=w/48*Math.PI*2;cp.push({x:cen.x+e.radius*Math.cos(aa),y:cen.y+e.radius*Math.sin(aa)})}
+      e.pts=cp;e.type="LWPOLYLINE";e.closed=true;
+    }
+  });
+  return {entities:entities,skipped:skipped};
+}
+function importDxfText(text){
+  var parsed=parseDxfEntities(text);
+  var zone=parseInt(($("dxfZone")||{}).value,10)||36;
+  var raw=[];
+  parsed.entities.forEach(function(e){e.pts.forEach(function(p){raw.push(p)})});
+  if(!raw.length)throw new Error("مفيش نقاط أو خطوط في ملف الـ DXF ده");
+  var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  raw.forEach(function(p){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y});
+  var cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  var mode;
+  if(cx>=24&&cx<=37&&cy>=21&&cy<=32&&(maxX-minX)<0.5&&(maxY-minY)<0.5)mode="latlon";
+  else if(cx>=100000&&cx<=900000&&cy>=500000&&cy<=10000000)mode="utm";
+  else mode="local";
+  var anchor=(map?map.getCenter():null);
+  var anchorLat=curPos?curPos.coords.latitude:(anchor?anchor.lat:27.7405);
+  var anchorLon=curPos?curPos.coords.longitude:(anchor?anchor.lng:30.8469);
+  function conv(p){
+    if(mode==="latlon")return {lat:p.y,lon:p.x};
+    if(mode==="utm")return utmToLatLon(p.x,p.y,zone,false);
+    var R=6371000;
+    return {lat:anchorLat+(p.y-cy)/R*180/Math.PI, lon:anchorLon+(p.x-cx)/(R*Math.cos(anchorLat*Math.PI/180))*180/Math.PI};
+  }
+  function cleanPts(pts){
+    var out=[];
+    pts.forEach(function(p){
+      var q=conv(p);
+      if(!isFinite(q.lat)||!isFinite(q.lon)||Math.abs(q.lat)>90||Math.abs(q.lon)>180)return;
+      var last=out[out.length-1];
+      if(last&&Math.abs(last.lat-q.lat)<1e-9&&Math.abs(last.lon-q.lon)<1e-9)return;
+      out.push(q);
+    });
+    return out;
+  }
+  var streets=[], pins=[], texts=[], landItem=null, skipped=0;
+  var pointRaw=parsed.entities.filter(function(e){return e.type==="POINT"&&e.pts.length}).map(function(e){return e.pts[0]});
+  parsed.entities.forEach(function(e){
+    var layerName=(e.layer&&e.layer!=="0")?e.layer:"";
+    var color=DXF_ACI[Math.abs(e.color)]||"#0e6b4f";
+    if(e.type==="TEXT"||e.type==="MTEXT"){
+      var t=dxfCleanText(e.text);
+      if(t&&e.pts.length)texts.push({text:t,raw:e.pts[0]});
+      return;
+    }
+    if(e.type==="POINT"&&e.pts.length){
+      pins.push({name:"",raw:e.pts[0],pts:cleanPts(e.pts),layer:layerName});
+      return;
+    }
+    if(e.type==="CIRCLE"&&e.pts.length){
+      var dup=pointRaw.some(function(p){return Math.hypot(p.x-e.pts[0].x,p.y-e.pts[0].y)<=2});
+      if(!dup)pins.push({name:"",raw:e.pts[0],pts:cleanPts(e.pts),layer:layerName});
+      return;
+    }
+    if(e.type==="LINE"||e.type==="LWPOLYLINE"||e.type==="POLYLINE"||e.type==="SPLINE"){
+      var rawPts=e.pts.slice();
+      if(e.type==="LINE"&&e.pt2)rawPts.push(e.pt2);
+      var pts=cleanPts(rawPts);
+      if(pts.length<2){skipped++;return}
+      var isLandLayer=/^land$/i.test(layerName);
+      if(isLandLayer&&e.closed&&pts.length>=3&&!landItem&&gpsPts.length===0){
+        landItem={name:"حدود الأرض",rawPts:rawPts,pts:pts};
+      }else{
+        if(e.closed&&pts.length>=3)pts=pts.concat([pts[0]]);
+        streets.push({name:"",layer:layerName,color:color,rawPts:rawPts,pts:pts});
+      }
+      return;
+    }
+    skipped++;
+  });
+  /* أسماء TEXT بتتوزع على أقرب نقطة أو مسار ليها، واللي ملوش قريب بيبقى نقطة باسمه */
+  var extent=Math.max(maxX-minX,maxY-minY);
+  var nearLimit=mode==="latlon"?0.002:Math.max(20,extent*0.02);
+  function distRaw(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+  texts.forEach(function(tx){
+    if(/^land boundary$/i.test(tx.text)&&landItem)return;
+    var best=null,bestD=Infinity;
+    pins.forEach(function(p){var d=distRaw(tx.raw,p.raw);if(d<bestD){bestD=d;best=p}});
+    streets.forEach(function(s){s.rawPts.forEach(function(p){var d=distRaw(tx.raw,p);if(d<bestD){bestD=d;best=s}})});
+    if(landItem)landItem.rawPts.forEach(function(p){var d=distRaw(tx.raw,p);if(d<bestD){bestD=d;best=landItem}});
+    if(best&&bestD<=nearLimit&&!best.name)best.name=tx.text;
+    else if(!best||bestD>nearLimit)pins.push({name:tx.text,raw:tx.raw,pts:cleanPts([tx.raw]),layer:""});
+  });
+  var bounds=[], nStreets=0, nPins=0, nLand=0;
+  if(landItem){
+    gpsPts=landItem.pts.slice();
+    gpsOrigin={lat:gpsPts[0].lat,lon:gpsPts[0].lon};
+    landClosed=true;nLand=1;
+    gpsPts.forEach(function(p){bounds.push([p.lat,p.lon])});
+  }
+  streets.forEach(function(s){
+    var name=s.name||(s.layer?("مسار DXF — "+s.layer):("مسار مستورد "+(++streetSeq)));
+    addImportedStreet(name,s.color,s.pts);
+    nStreets++;
+    s.pts.forEach(function(p){bounds.push([p.lat,p.lon])});
+  });
+  pins.slice(0,1000).forEach(function(p){
+    if(!p.pts.length)return;
+    var name=p.name||("نقطة DXF "+(++pinSeq));
+    if(createPin(p.pts[0].lat,p.pts[0].lon,name,"",0)){nPins++;bounds.push([p.pts[0].lat,p.pts[0].lon])}
+  });
+  refreshStreetList();refreshPinList();refreshGPS();
+  if(bounds.length&&map)map.fitBounds(bounds,{padding:[30,30]});
+  return {streets:nStreets,pins:nPins,land:nLand,skipped:skipped,mode:mode,zone:zone};
+}
+$("importDxfBtn").addEventListener("click",function(){$("importDxfFile").click()});
+$("importDxfFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  this.value="";
+  if(!f)return;
+  setImportStatus("جارٍ قراءة ملف الـ DXF «"+f.name+"»…",false);
+  f.arrayBuffer().then(function(buf){
+    var head=new TextDecoder("ascii").decode(new Uint8Array(buf.slice(0,22)));
+    if(head.indexOf("AutoCAD Binary DXF")===0)throw new Error("الملف ده DXF ثنائي (Binary) — احفظه من AutoCAD بصيغة DXF نصية عادية وجرّب تاني");
+    var text;
+    try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}
+    catch(e){text=new TextDecoder("windows-1256").decode(buf)}
+    ensureLeaflet(function(ok){
+      if(!ok){setImportStatus("مقدرتش أحمل الخريطة — تحقق من اتصال الإنترنت وجرّب تاني",false);return}
+      initMap();
+      if(!map){setImportStatus("الخريطة لسه بتحمّل — استنى ثواني واختار الملف تاني",false);return}
+      var r;
+      try{r=importDxfText(text)}catch(err){setImportStatus("مقدرتش أقرأ ملف الـ DXF: "+err.message,false);return}
+      if(!r.streets&&!r.pins&&!r.land){setImportStatus("الملف اتقرا، بس مفيهوش نقاط أو خطوط أقدر أضيفها على الخريطة",false);return}
+      var parts=[];
+      if(r.streets)parts.push(r.streets+" مسار/خط");
+      if(r.pins)parts.push(r.pins+" نقطة مثبتة");
+      if(r.land)parts.push("حدود أرض مقفولة");
+      var coordNote=r.mode==="utm"?("الإحداثيات اتقرت UTM منطقة "+r.zone):(r.mode==="latlon"?"الإحداثيات اتقرت خطوط طول وعرض":"الإحداثيات محلية بالمتر، فاتحط المشروع في مركز الخريطة الحالي — حرّك النقاط بوضع «✏️ تعديل» لمكانها الصح");
+      setImportStatus("اتضاف مشروع DXF «"+f.name+"» على الخريطة: "+parts.join(" • ")+". "+coordNote+". فعّل وضع «✏️ تعديل» عشان تسحب النقاط وتصلّحها، وعدّل الأسامي أو احذف اللي مش محتاجه من القوائم — وبعدين صدّر KMZ أو DXF أو PDF من جديد.",true);
+    });
+  }).catch(function(err){
+    setImportStatus("مقدرتش أفتح ملف الـ DXF: "+(err&&err.message?err.message:"خطأ غير معروف"),false);
   });
 });
 // map is (re)initialized and resized from showPage() whenever the GPS page opens
@@ -5588,7 +5955,8 @@ $("pdfHtml").addEventListener("click",function(){
     +'.sheet .sh-foot{border-top:1.5px solid #d9d4c4;margin-top:20px;padding-top:8px;font-size:.8rem;color:#5d6a63;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.sheet .hl-row td{background:#fdf3e0;font-weight:800}'
     +'.sheet .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 2px}.sheet .stat{background:#f4f6f2;border:1px solid #dde3da;border-radius:8px;padding:8px 12px}.sheet .stat .k{font-size:.8rem;color:#5d6a63;font-weight:700}.sheet .stat .v{font-size:1.08rem;font-weight:900}.sheet .stat.hl{background:#fdf3e0;border-color:#ecd9ac}'
     +'.sheet .steps{margin-top:12px;font-size:.9rem;line-height:1.85;color:#2a352e}.sheet .steps .steps-t{font-weight:900;color:#0e6b4f}.sheet .steps ol{margin:6px 0 0;padding-right:22px}.sheet .formula{font-size:.9rem;color:#44524a;margin-top:8px;line-height:1.7}'
-    +'@media print{.sheet{padding:6px}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div></body></html>';
+    +'.sheet .tbl-wrap{overflow:visible;margin:0;padding:0}.sheet table{min-width:0 !important}.sheet th,.sheet td{word-break:break-word}'
+    +'@media print{@page{size:A4;margin:10mm}.sheet{padding:6px;max-width:none;width:100%}}</style></head><body><div class="sheet">'+sheet.innerHTML+'</div></body></html>';
   var st=$("pdfStatus");
   st.textContent="جارٍ تجهيز نسخة الطباعة لحفظها في هاتفك…";
   saveToPhone(new Blob([html],{type:"text/html;charset=utf-8"}), pdfFileBase+".html").then(function(res){
@@ -5605,9 +5973,9 @@ $("pdfHtml").addEventListener("click",function(){
    allow-same-origin): هناك html2canvas بيضرب SecurityError لأنه بينسخ الورقة
    جوه iframe وسيط والمتصفح بيمنعه يقرا مستند النسخة دي (أصل معزول "null")،
    فكان التصدير بيقف برسالة «حصلت مشكلة أثناء توليد الـ PDF» حتى على الكمبيوتر. */
-function sheetToCanvasSvg(sheet){
+function sheetToCanvasSvg(sheet,scale){
   return new Promise(function(resolve,reject){
-    var scale=2;
+    scale=scale||2;
     var w=sheet.scrollWidth, h=sheet.scrollHeight;
     if(!w||!h){ reject(new Error("الورقة فاضية")); return; }
     var clone=sheet.cloneNode(true);
@@ -5644,15 +6012,48 @@ function sheetToCanvasSvg(sheet){
     img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
   });
 }
-/* html2canvas هو الطريق الأساسي، وأي فشل فيه (بيئة معزولة، ستايل مش مدعوم…)
+/* تصوير الورقة كاملة عرض وطول من أي جهاز: الورقة بتتظبط مؤقتاً على عرضها
+   الثابت (٨٢٠ بكسل، زي ما بتتشاف في المعاينة على الكمبيوتر) قبل التصوير،
+   فعلى التليفون ما بتتصوّرش بعرض الشاشة الضيق والجداول العريضة ما بتتقطعش
+   من الجنب، وطولها بيتصوّر كله مش اللي باين في الشاشة بس. بعد التصوير
+   بترجع الورقة لعرضها الطبيعي على طول.
+   html2canvas هو الطريق الأساسي، وأي فشل فيه (بيئة معزولة، ستايل مش مدعوم…)
    بينقل تلقائي لطريق الـ SVG اللي فوق بدل ما التصدير يقف */
+var PDF_SHEET_W=820;
 function renderSheetCanvas(sheet){
-  if(window.html2canvas){
-    return window.html2canvas(sheet,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false}).catch(function(){
-      return sheetToCanvasSvg(sheet);
-    });
+  var prevWidth=sheet.style.width, prevMaxWidth=sheet.style.maxWidth, prevMargin=sheet.style.margin;
+  sheet.classList.add("pdf-capture");
+  sheet.style.width=PDF_SHEET_W+"px";
+  sheet.style.maxWidth="none";
+  sheet.style.margin="0 auto";
+  /* قياس بعد التظبيط: العرض الثابت، والطول الكلي للورقة عند العرض ده */
+  var w=Math.max(PDF_SHEET_W,sheet.scrollWidth), h=sheet.scrollHeight;
+  if(w>PDF_SHEET_W)sheet.style.width=w+"px";
+  /* دقة التصوير بتقل مع الورق الطويل عشان الكانفس ما يعدّيش حدود التليفون */
+  var scale=Math.min(2,Math.sqrt(16000000/Math.max(1,w*h)));
+  if(scale<0.75)scale=0.75;
+  function restore(){
+    sheet.classList.remove("pdf-capture");
+    sheet.style.width=prevWidth;sheet.style.maxWidth=prevMaxWidth;sheet.style.margin=prevMargin;
   }
-  return sheetToCanvasSvg(sheet);
+  var p;
+  if(window.html2canvas){
+    p=window.html2canvas(sheet,{
+      scale:scale,backgroundColor:"#ffffff",useCORS:true,logging:false,
+      width:w,height:h,windowWidth:w+40,windowHeight:h+40,scrollX:0,scrollY:0,
+      onclone:function(doc){
+        /* النسخة اللي بتتصوّر: الحاوية مش ثابتة ولا بتسكرول، فالطول كله بيترسم */
+        var ov=doc.getElementById("pdfOverlay");
+        if(ov){ov.style.position="static";ov.style.overflow="visible";ov.style.height="auto";ov.style.padding="0";ov.style.background="#ffffff"}
+        var bar=doc.querySelector(".pdf-bar");if(bar)bar.style.display="none";
+        var sh=doc.getElementById("pdfSheet");
+        if(sh){sh.style.width=w+"px";sh.style.maxWidth="none";sh.style.margin="0"}
+      }
+    }).catch(function(){return sheetToCanvasSvg(sheet,scale)});
+  }else{
+    p=sheetToCanvasSvg(sheet,scale);
+  }
+  return p.then(function(cv){restore();return cv},function(err){restore();throw err});
 }
 $("pdfDownload").addEventListener("click",function(){
   var st=$("pdfStatus");
@@ -5670,16 +6071,24 @@ $("pdfDownload").addEventListener("click",function(){
     var jsPDF=window.jspdf.jsPDF;
     var pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
     var pageW=210, pageH=297, margin=10;
-    var imgW=pageW-margin*2;
-    var imgH=canvas.height*imgW/canvas.width;
-    var img=canvas.toDataURL("image/jpeg",0.92);
-    var rendered=0, page=0;
-    while(rendered<imgH){
-      if(page>0) pdf.addPage();
-      pdf.addImage(img,"JPEG",margin,margin-rendered,imgW,imgH);
-      rendered+=pageH-margin*2;
+    var imgW=pageW-margin*2, pageContentH=pageH-margin*2;
+    /* الورقة بتتقطّع شرايح على قد كل صفحة A4 بالظبط وكل شريحة بتتحط كاملة
+       جوه صفحتها — مفيش حتة بتتقطع من الجنب ولا من تحت، وآخر صفحة على قد
+       اللي فاضل من الورقة بالظبط */
+    var sliceH=Math.max(1,Math.floor(canvas.width*pageContentH/imgW));
+    var page=0;
+    for(var y=0;y<canvas.height;y+=sliceH){
+      var curH=Math.min(sliceH,canvas.height-y);
+      var slice=document.createElement("canvas");
+      slice.width=canvas.width;slice.height=curH;
+      var cx=slice.getContext("2d");
+      cx.fillStyle="#ffffff";cx.fillRect(0,0,slice.width,slice.height);
+      cx.drawImage(canvas,0,y,canvas.width,curH,0,0,canvas.width,curH);
+      if(page>0)pdf.addPage();
+      pdf.addImage(slice.toDataURL("image/jpeg",0.92),"JPEG",margin,margin,imgW,curH*imgW/canvas.width);
       page++;
     }
+    if(page===0)page=1;
     var blob=pdf.output("blob");
     saveToPhone(blob, pdfFileBase+".pdf").then(function(res){
       var how=(res&&typeof res==="object")?res.how:res;
@@ -5920,12 +6329,15 @@ function gpsReport(){
       return {x:(pt.lon-gpsOrigin.lon)*Math.PI/180*R*Math.cos(la), y:(pt.lat-gpsOrigin.lat)*Math.PI/180*R};
     });
     var r=needCalc(local);
-    body+='<h2>مساحة الأرض المقاسة بالمشي (GPS)</h2><div class="kv">'
+    body+='<h2>قياس مساحة أرض من الخريطة</h2><div class="kv">'
       +kv("المساحة (م²)",fmt(r.area,1))
       +kv("المحيط (م)",fmt(r.perim,1))
       +kv("المساحة بالوحدات المصرية",egArea(r.area))
       +kv("عدد الأركان",String(gpsPts.length))
-      +'</div>';
+      +'</div>'
+      +'<h2>أطوال الأضلاع</h2><table><thead><tr><th>الضلع</th><th class="num">الطول (متر)</th></tr></thead><tbody>'
+      +landSides().map(function(s){return '<tr'+(s.closing?' class="hl-row"':'')+'><td>ضلع '+s.from+' ← '+s.to+(s.closing?' (ضلع القفل — آخر ركن مع أول ركن)':'')+'</td><td class="num">'+fmt(s.len,1)+'</td></tr>'}).join("")
+      +'</tbody></table>';
   }
   if(gpsPts.length){
     body+='<h2>أركان الأرض — خطوط الطول والعرض</h2><table><thead><tr><th>#</th><th class="num">خط العرض</th><th class="num">خط الطول</th></tr></thead><tbody>';
